@@ -257,6 +257,6 @@ def build_blocks(d):
   furnace(d,n);names.append(n)
  for n in ['crafting_table','smithing_table','fletching_table','cartography_table']:
   table(d,n);names.append(n)
- for n in ['bookshelf']+['bookshelf/bookshelf'+str(i) for i in range(1,8)]+['loom','beehive','beehive_honey','barrel','barrel_open','jukebox','note_block','enchanting_table','stonecutter','redstone_lamp','redstone_lamp_on']:
+ for n in ['bookshelf']+['bookshelf/bookshelf'+str(i) for i in range(1,8) if entry('block/bookshelf/bookshelf'+str(i)) in paths]+['loom','beehive','beehive_honey','barrel','barrel_open','jukebox','note_block','enchanting_table','stonecutter','redstone_lamp','redstone_lamp_on']:
   cabinet(d,n);names.append(n)
  return {'block/'+k for k in names}

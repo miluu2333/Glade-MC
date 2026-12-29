@@ -26,7 +26,7 @@ def compatibility(d):
   if not targets or not connect:continue
   config=['method=overlay','tiles=0-16','connectBlocks='+connect,'matchBlocks='+targets,'layer='+kv.get('layer','cutout')]
   for k in ['faces','tintBlock','tintIndex','biomes','heights']:
-   if k in kv and (k!='tintIndex' or kv[k].isdigit()):config.append(k+'='+kv[k])
+   if k in kv and (k!='tintIndex' or kv[k].isdigit()):config.append(k+'='+(ids(kv[k]) if k=='tintBlock' else kv[k]))
   d[key]=('\n'.join(config)+'\n').encode();count+=1
  # Avoid a bad particle texture name by inheriting the unmodified grass model geometry.
  d[entry('block/grass_block1')]=jsbytes({'parent':'block/grass_block','textures':{'particle':'block/dirt','top':'block/grass_block_top1'}})
@@ -44,7 +44,7 @@ def redwire(d):
   d[base+'redstone_dust_'+which+'.png']=png(o.im)
  state={'multipart':[]};parts=state['multipart']
  def part(cond,n,y=0):
-  apl={'model':'block/'+n}
+  apl={'model':n if n.startswith('block/') else 'block/'+n}
   if y:apl.update(y=y)
   parts.append({'when':cond,'apply':apl})
  # The two independent sides join exactly at the centre.
