@@ -154,7 +154,7 @@ class Builder:
     def recess(self, f, holes, c="steel_dark"):
         # Split around the openings, then map each patch to the texture coordinates of its exact place.
         yy = sorted(set([0, 16] + [t for r in holes for t in [r[1], r[3]]]))
-        for lo, hi in zip(yy, yy[1:]):
+        for lo, hi in itertools.pairwise(yy):
             active = sorted([r for r in holes if r[1] <= lo and r[3] >= hi])
             left = 0
             for x, y, X, Y, dep in active:

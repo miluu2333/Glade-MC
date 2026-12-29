@@ -9,24 +9,24 @@ from icons import mix, rgb, seed
 from local import ts
 from pbr import png
 
-colors = dict(
-    white="e9e8dc",
-    orange="f28b25",
-    magenta="bb51aa",
-    light_blue="54bcdc",
-    yellow="f6c635",
-    lime="84bb35",
-    pink="f39ab1",
-    gray="525667",
-    light_gray="a7a6a8",
-    cyan="249498",
-    purple="8a4ec3",
-    blue="4254a1",
-    brown="925731",
-    green="607e35",
-    red="c2453e",
-    black="302b39",
-)
+colors = {
+    "white": "e9e8dc",
+    "orange": "f28b25",
+    "magenta": "bb51aa",
+    "light_blue": "54bcdc",
+    "yellow": "f6c635",
+    "lime": "84bb35",
+    "pink": "f39ab1",
+    "gray": "525667",
+    "light_gray": "a7a6a8",
+    "cyan": "249498",
+    "purple": "8a4ec3",
+    "blue": "4254a1",
+    "brown": "925731",
+    "green": "607e35",
+    "red": "c2453e",
+    "black": "302b39",
+}
 
 
 def shade(color, d):

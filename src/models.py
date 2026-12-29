@@ -81,7 +81,7 @@ def pose(r=(0, 0, 0), t=(0, 0, 0), s=1.0):
     return {
         "rotation": list(r),
         "translation": list(t),
-        "scale": list(s) if isinstance(s, tuple) or isinstance(s, list) else [s, s, s],
+        "scale": list(s) if isinstance(s, (tuple, list)) else [s, s, s],
     }
 
 
@@ -188,7 +188,7 @@ def customgui(n):
         return pose((26, 149, 0), (1.7, 3.2, 0), 0.558)
     if n.endswith("_banner"):
         return pose((17, 29, 0), (0, -3.2, 0), 0.555)
-    if n.endswith("_head") or n.endswith("_skull"):
+    if n.endswith(("_head", "_skull")):
         return pose((21, 30, 0), (0, 3, 0), 1.055 if n != "dragon_head" else 0.91)
     if n == "conduit":
         return pose((22, 32, 0), s=1.10)

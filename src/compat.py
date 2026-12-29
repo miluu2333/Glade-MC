@@ -161,7 +161,7 @@ def redwire(d):
         bkg = "#412428" if k == 0 else "#5e1424" if k < 9 else "#9c1725"
         for side in range(2):
 
-            def xy(x, y):
+            def xy(x, y, side=side):
                 return (x, y) if not side else (31 - x, 31 - y)
 
             glyph = [

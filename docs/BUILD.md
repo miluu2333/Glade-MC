@@ -1,0 +1,68 @@
+# 从源码构建
+
+[返回首页](../README.md) · [直接下载](https://github.com/miluu2333/Glade-MC/releases/latest)
+
+## 准备输入
+
+使用 Python 3.11 或更新版本，建议使用已验证的 Python 3.12。先在自己的启动器中安装原版 Java 1.21.1。创建 `inputs` 目录，放入该版本的原始客户端 JAR 并命名为 `1.21.1.jar`。构建适配版还需放入 [Stay_True_1.21.zip](https://www.curseforge.com/minecraft/texture-packs/stay-true/files/5493450)。也可以直接把命令中的文件名换成现有文件的绝对路径。
+
+构建器只读这两类输入，启动时核对 SHA-256。它不启动游戏，不读取账号、启动器配置或玩家世界。安装依赖后，可全程离线构建。
+
+| 输入 | SHA-256 |
+| --- | --- |
+| Java 版 1.21.1 原始客户端 | `499f6897d1837516680f3114072d8106e11c9adcd933fe5cf051b551089b0c99` |
+| Stay True 1.21，CurseForge 文件 5493450 | `4ba60e5e757d90386f94a37964fef50b1d02bc4987d8cbeb77f47c0f1eeadf4c` |
+
+## 生成
+
+在仓库根目录执行。推荐在 Python 虚拟环境中安装依赖。
+
+```sh
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python build.py --client inputs/1.21.1.jar
+```
+
+独立版在 `dist/Glade-MC-2.0.0.zip`。如需适配版，执行下面的命令。
+
+```sh
+python build.py --client inputs/1.21.1.jar --stay-true inputs/Stay_True_1.21.zip
+```
+
+输出 ZIP 可直接放进游戏的资源包目录。旁边的 `*.coverage.json` 逐项说明物品改动，`*.summary.json` 记录检查结果、贴图类型和 ZIP 校验值。用 `--out` 可更改输出目录。
+
+## 完整材质模式
+
+公开 ZIP 只给本项目自行绘制的贴图生成材质图。在任一命令后加 `--full-pbr`，还会从本机客户端及所选底包的颜色、亮度和透明度计算额外的法线、粗糙度相关通道和高度信息。示例使用开发截图的组合。
+
+```sh
+python build.py --client inputs/1.21.1.jar --stay-true inputs/Stay_True_1.21.zip --full-pbr
+```
+
+| 生成模式 | 材质贴图对数 | 启用方法 |
+| --- | ---: | --- |
+| 公开独立版 | 911 | 单独使用 |
+| 公开适配版 | 911 | 放在 Stay True 上方 |
+| 本地独立版 | 2,070 | 用 `-local.zip` 替换公开独立版 |
+| 本地适配版 | 3,997 | 用 `-StayTrue-local.zip` 替换公开适配版，保留 Stay True |
+
+每对由法线图 `_n.png` 和材质图 `_s.png` 组成。统计包含动画、变体和可能未被当前渲染器选用的图像，不能用它推算物品数量。含外部输入计算结果的 `-local.zip` 仅供本机使用。提交代码或发版时请保留 `dist/` 和 `inputs/` 的忽略规则。
+
+## 验证和修改
+
+- `src/icons.py`、`src/flora.py` 定义像素绘制方法和调色板。
+- `src/models.py`、`src/relief.py` 生成物品模型。`src/blocks.py` 处理放置后的功能方块。
+- `src/gear.py`、`src/textiles.py`、`src/joinery.py` 负责装备、织物与容器。
+- `src/compat.py` 生成红石读数和 Stay True 连接规则。`src/pbr.py` 生成材质图。
+- `data/items-1.21.1.tsv` 是干净客户端导出的物品标识与渲染标志，含空物品 `air`。换游戏版本时应重新测量这份表并更新模型解析器。
+- `src/validate.py` 在输出 ZIP 前核对归档、引用、尺寸、材质图配对和动画元数据，逐一检查 16 档信号强度与 81 种方向组合。它还会拒绝与输入资源同路径且像素完全相同的彩色图片。
+- `tests/` 的 9 项测试无需客户端，覆盖图标、渲染标志、几何、材质图、双向读数和错误输入。
+
+构建器固定条目顺序、时间戳和压缩参数。发布文件用 Python 3.12 验证过，跨平台时底层压缩库的版本仍可能影响 ZIP 校验值。
+
+## 已知边界
+
+- 仅支持 Java 版 1.21.1，资源包格式为 34。未覆盖模组注册的物品。
+- 适配版和独立版都通过了静态检查。实机截图来自开发阶段的独立测试环境，不代表所有模组、光影、动画帧和物品组件组合都经过实测。
+- 使用 Continuity 时，底包里部分旧连接规则会在日志中报告未知方块或蘑菇柄覆盖规则错误。适配版增加了修正规则，某些加载器仍会读取底包的原始规则。遇到局部接缝，可先用独立版排除底包冲突。
+- 本地完整模式需要兼容的光影才能显示额外的材质通道。预设针对 Complementary Unbound r5.8.1，其他光影请按其文档设置。

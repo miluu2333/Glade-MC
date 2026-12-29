@@ -1,0 +1,61 @@
+<p align="center"><img src="docs/pack.png" width="96" height="96" alt="秋色白桦与草方块"></p>
+
+<h1 align="center">林间微光 · Glade</h1>
+
+<p align="center">为 Minecraft Java 版 1.21.1 制作的像素资源包<br>立体工坊 · 双向红石读数 · 原创物品图标 · LabPBR 材质</p>
+
+<p align="center"><a href="https://github.com/miluu2333/Glade-MC/releases/latest">下载资源包</a>　·　<a href="docs/BUILD.md">从源码构建</a>　·　<a href="docs/coverage.json">逐物品清单</a>　·　<a href="docs/EN.md">English</a></p>
+
+![工作台上的手锯、凿出的炉口和深浅不同的书脊](docs/workbench.png)
+
+*开发版实机截图，使用 Stay True、Complementary Unbound 和本地生成的完整光影贴图。*
+
+## 先选一个版本
+
+| 使用环境 | 下载 | 启用顺序，从上往下 |
+| --- | --- | --- |
+| 只想装一个包 | [独立版 ZIP](https://github.com/miluu2333/Glade-MC/releases/download/v2.0.0/Glade-MC-2.0.0.zip) | 林间微光 → 默认 |
+| 想要图中的秋色白桦和草木变化 | [适配版 ZIP](https://github.com/miluu2333/Glade-MC/releases/download/v2.0.0/Glade-MC-2.0.0-StayTrue.zip) 和 [Stay True 1.21 原包](https://www.curseforge.com/minecraft/texture-packs/stay-true/files/5493450) | 林间微光适配版 → Stay True → 默认 |
+
+在游戏里打开 **选项 → 资源包 → 打开包文件夹**，放入所选的 ZIP，返回游戏并启用。保留压缩格式。两版选一，不要同时叠加，也不需要下载 GitHub 自动生成的 Source code 压缩包。
+
+物品图标、功能方块模型和红石数字在关闭光影时也能显示。使用 Stay True 时把树叶调到高品质。需要额外的连接纹理时，可另配兼容当前加载器的 [Continuity](https://modrinth.com/mod/continuity)。
+
+## 游戏里的变化
+
+工作台侧面挂着立体工具，炉口向内凹，书架上的书脊有前后层次。打开背包还能看到宝石切面、金属镶边、床品上的星纹和潜影盒的锁饰。
+
+![游戏物品渲染器画出的工具、矿物、食物、盔甲和功能方块](docs/items.png)
+
+红石粉的信号强度从 0 到 15。沿线的两侧各有一组朝向自己的数字，转到对面也能读。显示层只改变外观。
+
+![俯看红石线上的双向信号强度](docs/signal.png)
+
+![橙色白桦树冠下的麦田与花丛](docs/meadow.png)
+
+上图是适配版开发过程中的实机画面。树叶、花丛与作物变化来自独立安装的 [Stay True](https://www.curseforge.com/minecraft/texture-packs/stay-true)，光照来自 [Complementary Unbound](https://modrinth.com/shader/complementary-unbound)。截图中的开发版本和发布版在部分盔甲、箱子和物品边缘上有差异。
+
+## 覆盖范围
+
+构建器按 Java 版 1.21.1 注册表核对 **1,332 个非空物品 ID**。这里统计的是物品类型。药水效果、染色组合、地图内容、第三方模组和自定义皮肤不会被另算成新物品。
+
+| 处理方式 | 数量 |
+| --- | ---: |
+| 原创物品贴图、独立图标、刷怪蛋斑纹、立体手持模型、三叉戟及望远镜 | 605 |
+| 切角、边缘塑形和附加几何细节的方块物品 | 646 |
+| 工作台、炉子、书架等功能方块 | 19 |
+| 床、旗帜、潜影盒、箱子等特殊渲染物品，含保留皮肤或原外观的 7 种头颅 | 62 |
+
+覆盖方式包括重绘、模型、材质和显示调整。每个 ID 的处理方式都可在[清单](docs/coverage.json)中搜索。方块物品的背包造型和放置后的方块模型分别处理。
+
+两种发布包均含 **915 张彩色贴图与 911 对材质贴图**。其余 4 张为物品盔甲纹饰调色遮罩。要复现开发截图中更多石材、木材与矿物的表面起伏，可按[构建说明](docs/BUILD.md)从自己的客户端和底包计算额外的材质贴图。
+
+## 光影与授权
+
+需要材质反射和凹凸效果时，使用支持 [LabPBR](https://shaderlabs.org/wiki/LabPBR_Material_Standard) 的光影。可参考 [Complementary Unbound r5.8.1 设置](examples/Glade-Unbound.txt)，将资源包支持设为 **labPBR**。若出现掉帧，可先关闭视差遮蔽映射（POM）。
+
+原创生成器、文档和原创资源采用 [MIT 许可](LICENSE)。游戏、第三方素材、光影与截图中呈现的第三方内容保留各自权利，详见[来源与范围](docs/NOTICE.md)。欢迎通过 [Issues](https://github.com/miluu2333/Glade-MC/issues) 提交物品 ID、游戏版本、资源包顺序和问题截图。
+
+**非官方 Minecraft 项目，未经 Mojang 或 Microsoft 批准，与二者无关联。**
+
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
