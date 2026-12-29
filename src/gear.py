@@ -100,13 +100,62 @@ def shield(simple):
    o.pts('silver:5',off+4,9,off+5,9)
  o.box('leather',26,0,41,11)
  return o.im
+def filigree(im,k,layer):
+ if k in ('chainmail','leather','turtle'):return im
+ # A two-pixel turned hem, narrow chased lines and an enamel pin. Retain the original face opening.
+ im=im.resize((128,64),Image.Resampling.NEAREST)
+ p=im.load()
+ gem={'iron':'brass','gold':'emerald','diamond':'gold','netherite':'amethyst'}[k]
+ def point(x,y,index,metal=None):
+  if p[x,y][3]>0:p[x,y]=(*col(metal or k,index),255)
+ for y in range(1,63):
+  for x in range(1,127):
+   if p[x,y][3]==0:continue
+   v=p[x,y][:3]
+   lu=sum(v)
+   a,b=p[x-1,y],p[x,y-1]
+   if (a[3] and lu-sum(a[:3])>100) or (b[3] and lu-sum(b[:3])>101):
+    p[x,y]=(*mix(v,'fff6d4',.14),255)
+   elif p[x,y+1][3] and lu-sum(p[x,y+1][:3])>160:p[x,y]=(*mix(v,'130f24',.12),255)
+ if layer==1:
+  for i in range(8):
+   for x in (40+i,55-i):
+    y=45+int(i*.61)
+    point(x,y+1,1);point(x,y,4);point(x,y-1,3)
+    point(x,54+i//4,2);point(x,53+i//4,4 if i in (1,2) else 3)
+    if i in (1,6):point(x,54+i//4,4,gem)
+   for x in (16+i,31-i):
+    point(x,19-i//5,4);point(x,20-i//5,2)
+    if i in (1,6,7):point(x,17,4,gem)
+  for u in (47,48):
+   for v in range(46,52):point(u,v,4 if v<49 else 2,gem)
+   for side in [-1,1]:
+    point(u+side,48,4,gem);point(u+side,49,3,gem)
+   point(u,47,5);point(u,16,5,gem);point(u,18,4,gem)
+  for j in range(4):
+   for i in range(8):
+    u=j*8+i
+    point(u+80,46,3,gem if i in (1,6) else None)
+    point(u+80,47,1);point(u+80,48,3)
+    point(u,54,2);point(u,55,3,gem if i==2 else None)
+ elif layer==2:
+  for j in range(4):
+   for i in range(8):
+    u=j*8+i
+    y=50+int(min(i,7-i)*.55)
+    point(u,y,4);point(u,y+1,2);point(u,44,2 if i>0 else 4)
+    if i==1 or i==6:point(u,45,3,gem)
+  for u in range(32,80):
+   point(u,57,1);point(u,59,2)
+   if u%8==2:point(u,58,4,gem)
+ return im
 def materials(d):
  for k in ['chainmail','iron','diamond','netherite','gold','leather','turtle']:
   for ly in (1,2):
    if k=='turtle' and ly==2:continue
    im,other=armor_plate(k,ly)
    t=ts+'models/armor/'+k+'_layer_'+str(ly)
-   d[t+'.png']=png(im)
+   d[t+'.png']=png(filigree(im,k,ly))
    if k=='leather':d[t+'_overlay.png']=png(other)
  for i in (True,False):d[ts+'entity/shield_base'+('_nopattern' if i else '')+'.png']=png(shield(i))
  # Geometric flecks in construction materials, never flatten the existing multi-variant wood and stone.

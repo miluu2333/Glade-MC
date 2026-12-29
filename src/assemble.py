@@ -1,6 +1,9 @@
 """Build Glade v2. Source colour art is generated locally, the dependency is a separate pack."""
 from compat import *
 from gear import materials
+from relief import refine
+from textiles import textiles
+from joinery import joinery
 from collections import Counter
 def cover():
  im=Image.new('RGB',(64,64),'#20323c')
@@ -73,6 +76,9 @@ def bundle(full=False):
     decor=build_blocks(d)
     details=make_items(d,decor)
     if len(details)!=1332:raise ValueError("Item registry mismatch")
+    refine(d,details)
+    textiles(d,details)
+    joinery(d,details)
     materials(d)
     ct=compatibility(d) if overlay else 0
     redwire(d)
