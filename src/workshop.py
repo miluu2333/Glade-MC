@@ -20,6 +20,7 @@ from karst import dripstone
 from sediment import topography
 from nursery import cultivate
 import patina
+from spires import bloom, sugar
 
 FIRES = tuple(k + "_" for k in OVENS) + ("stonecutter_",)
 
@@ -38,6 +39,8 @@ TIMBER = (
 def carve(d, ledger):
     stock(d)
     cultivate(d)
+    sugar(d)
+    bloom(d)
     metalwork(d, ledger)
     minerals(d, ledger)
     masonry(d, ledger)
@@ -88,6 +91,8 @@ def material_label(path, default):
     if key.startswith("lightning_rod"):
         return "copper tip" if key == "lightning_rod" else "charged copper tip"
     if key.startswith("tending/"):
+        if key == "tending/amethyst_tip":
+            return "crystal face"
         if key.endswith("lantern_glass"):
             return "lit glass"
         if key == "tending/lantern_berry":
@@ -170,6 +175,18 @@ def component_response(s, arr, m, v, height, power, R, G, B, A):
         B.fill(0)
         A.fill(125 if key == "lightning_rod_on" else 255)
         return 247 + np.clip(v, -1, 1) * 1.8, 0.16
+    if key in (
+        "tending/amethyst_tip",
+        "amethyst_cluster",
+        "small_amethyst_bud",
+        "medium_amethyst_bud",
+        "large_amethyst_bud",
+    ):
+        R[:] = (187 if key.endswith("_tip") else 161) + 5 * np.clip(v, -1, 1)
+        G.fill(12)
+        B.fill(0)
+        A.fill(255)
+        return 250 + np.clip(v, -1, 1) * 0.65, 0.10
     if key.startswith("tending/"):
         pixel = np.clip(v, -1, 1)
         fruit = key.endswith("_skin") or key.endswith(("sweet_berry", "lantern_berry"))
