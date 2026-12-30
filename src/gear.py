@@ -71,7 +71,7 @@ def armor_plate(k, layer):
                 color(x + u, y + v, level)
 
     if layer == 1:
-        mat(8, 0, 24, 8)
+        mat(8, 0, 16, 8)
         roundbody(0, 8, 32, 8, [8, 16, 24, 32])
         for u in range(32):
             color(u, 8, 4)
@@ -100,7 +100,7 @@ def armor_plate(k, layer):
         if k == "turtle":
             return w, overlay
         # Torso, shoulder guards, bracers, boots and soles.
-        mat(20, 16, 36, 20)
+        mat(20, 16, 28, 20)
         roundbody(16, 20, 24, 11, [4, 12, 16, 24])
         for u in range(16, 40):
             if not chain or u % 2:
@@ -122,14 +122,12 @@ def armor_plate(k, layer):
             color(i, 29, 4, accent)
         for i in (21, 26, 33, 38):
             color(i, 21, 4, accent)
-        mat(44, 16, 52, 20)
+        mat(44, 16, 48, 20)
         roundbody(40, 20, 16, 5, [4, 8, 12, 16])
         for i in range(40, 56):
             color(i, 20, 4)
             color(i, 23, 2)
             color(i, 24, 1)
-            color(i, 27, 3)
-            color(i, 28, 1)
             if i % 4 == 1:
                 color(i, 23, 4, accent)
         roundbody(0, 26, 16, 6, [4, 8, 12, 16])
@@ -142,7 +140,6 @@ def armor_plate(k, layer):
                 color(i, 29, 4)
         color(5, 27, 4, accent)
     else:
-        mat(20, 16, 36, 20)
         roundbody(16, 28, 24, 4, [4, 12, 16, 24])
         mat(4, 16, 12, 20)
         roundbody(0, 20, 16, 12, [4, 8, 12, 16])

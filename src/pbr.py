@@ -144,6 +144,32 @@ def blur(q):
     ) * 0.125
 
 
+def curve_plates(normals, mask, layer):
+    """Bend each plate in its own UV rectangle, leaving neighbouring islands flat."""
+
+    def face(x, y, w, h, slope_x, slope_y):
+        u = np.linspace(-1, 1, w, dtype=np.float32)
+        v = np.linspace(1, -1, h, dtype=np.float32)
+        area = np.s_[:, y : y + h, x : x + w]
+        # Soft crown at the centre, faster falloff along the rolled metal rim.
+        for axis, tilt in enumerate((slope_x * u[None, :], slope_y * v[:, None])):
+            channel = normals[area][..., axis]
+            channel[:] = np.where(mask[area], channel + tilt, 128)
+
+    if layer == 1:
+        for x in (0, 8, 16, 24):
+            face(x, 8, 8, 8, 27, 21)
+        for x, w in ((16, 4), (20, 8), (28, 4), (32, 8)):
+            face(x, 20, w, 10, 29, 17)
+        for x in (40, 44, 48, 52):
+            face(x, 20, 4, 5, 31, 28)
+    for x in (0, 4, 8, 12):
+        if layer == 1:
+            face(x, 27, 4, 5, 23, 14)
+        else:
+            face(x, 20, 4, 12, 23, 12)
+
+
 def pbr(name, im, animated=False):
     w, h = im.size
     s = name.lower()
@@ -329,15 +355,19 @@ def pbr(name, im, animated=False):
     if "/armor/" in s and any(x in s for x in ("diamond", "chainmail", "iron", "netherite", "gold")):
         height = 221 + v * 19
     # Treat worn armour as shaped plates. Preserve a wide range of roughness across materials.
-    worn = "/models/armor/" in s and c in ("gem", "gold", "iron", "obsidian")
+    worn = bool(match(s, r"/models/armor/(gold|iron|diamond|netherite)_layer_[12]\.png$"))
     if worn:
         gloss, fresnel = {
             "gem": (215, 51),
-            "gold": (209, 231),
+            "gold": (221, 231),
             "iron": (183, 230),
-            "obsidian": (169, 233),
+            "obsidian": (189, 233),
         }[c]
         paint(m, gloss + np.clip(v, -1, 1) * 10, fresnel, 0)
+    if c == "leaf" and "/glade/wheat_" in s:
+        paint(m, 47, 9, 77)
+    if c == "leaf" and "birch_leaves" in s:
+        paint(m, 61, 9, 91)
     if sprite and "_sword" in s:
         y, x = np.indices(m.shape[-2:])
         grip = (x - y < -5) & (x + y >= 13)
@@ -387,6 +417,8 @@ def pbr(name, im, animated=False):
     N[..., 1] = np.where(m, 128 - dy * mag, 128)
     N[..., 2] = np.where(m, np.clip(254 - 1.03 * np.maximum(0, blur(zh) - zh), 164, 255), 255)
     N[..., 3] = np.where(m, zh, 255) if pom else 255
+    if worn and (w, h) == (64, 32):
+        curve_plates(N, m, 1 if "_layer_1." in s else 2)
     S[..., 0] = np.where(m, np.clip(R, 8, 251), 0)
     S[..., 1] = np.where(m, G, 10)
     S[..., 2] = np.where(m, B, 0)

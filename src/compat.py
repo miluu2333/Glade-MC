@@ -84,12 +84,17 @@ def compatibility(d):
                 .replace("minecraft:", "")
                 .split()
             )
+            or "_ore" in kv["matchBlocks"]
+            or "ancient_debris" in kv["matchBlocks"]
             or not kv.get("tintIndex", "0").isdigit()
             or not kv.get("method")
         )
         if not bad:
             continue
-        targets = ids(kv["matchBlocks"])
+        # Retain the transition onto stone, but keep all four edges of an ore face intact.
+        targets = " ".join(
+            v for v in ids(kv["matchBlocks"]).split() if not v.endswith("_ore") and v != "ancient_debris"
+        )
         connect = ids(kv["connectBlocks"])
         if not targets or not connect:
             continue
@@ -118,7 +123,7 @@ def compatibility(d):
     return count
 
 
-def redwire(d):
+def redwire(d, dual=False):
     """Build a continuous six-pixel wire with a separately tinted core and inlaid digits."""
     for which in ("line0", "line1", "dot"):
         o = Sprite()
@@ -162,16 +167,18 @@ def redwire(d):
     for k in range(16):
         o = Sprite(32)
         text = str(k)
-        start = 13 if len(text) == 1 else 9
+        scale = 2 if dual else 4
+        start = (32 - (len(text) * 4 - 1) * scale) // 2
         ink = "#ce9883" if k == 0 else "#fff7e6"
-        # Two 3x5 numerals fit within the wire. Read either side without a floating billboard.
+        # A centred readout by default. The optional pair is readable from either side.
         for i, c in enumerate(text):
             for idx, bit in enumerate(ic.digits[int(c)]):
                 if bit == "1":
-                    x = start + i * 8 + 2 * (idx % 3)
-                    y = 18 + 2 * (idx // 3)
-                    o.R(ink, x, y, x + 1, y + 1)
-                    o.R(ink, 30 - x, 30 - y, 31 - x, 31 - y)
+                    x = start + scale * (4 * i + idx % 3)
+                    y = (18 if dual else 6) + scale * (idx // 3)
+                    o.R(ink, x, y, x + scale - 1, y + scale - 1)
+                    if dual:
+                        o.R(ink, 30 - x, 30 - y, 31 - x, 31 - y)
         name = "redstone_signal_" + str(k)
         key = "block/glade/" + name
         d[ts + key + ".png"] = png(o.im)

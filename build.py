@@ -20,15 +20,31 @@ def main():
         action="store_true",
         help="Also calculate maps from local game and pack textures. For private use.",
     )
+    parser.add_argument(
+        "--dual-signals",
+        action="store_true",
+        help="Draw two smaller redstone numbers, facing opposite directions.",
+    )
+    parser.add_argument(
+        "--prepare-base",
+        action="store_true",
+        help="Write a second, private copy of the local Stay True base for Continuity.",
+    )
     parser.add_argument("--out", type=Path, help="Output directory (default: dist)")
     args = parser.parse_args()
+    if args.prepare_base and not args.stay_true:
+        parser.error("--prepare-base requires --stay-true")
     import local
 
     try:
         local.configure(args.client, args.stay_true, args.out)
         from assemble import bundle
 
-        bundle(args.full_pbr)
+        pack = bundle(args.full_pbr, dual=args.dual_signals)
+        if args.prepare_base:
+            from prepare_base import prepare
+
+            prepare(pack)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     finally:
