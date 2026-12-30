@@ -32,13 +32,16 @@ def main():
     )
     parser.add_argument(
         "--style",
-        choices=("vanilla", "fusion", "addons", "studio"),
-        help="Vanilla (default), Fusion with autumn colours, separate addons, or illustrated Studio",
+        choices=("grove", "grove-stack", "vanilla", "fusion", "addons", "studio"),
+        help="Grove (default), Grove on external models, legacy Vanilla, Fusion, addons or Studio",
     )
+    parser.add_argument("--models-dir", type=Path, help="Read the four verified local packs for Grove Stack")
     parser.add_argument("--out", type=Path, help="Output directory (default: dist)")
     args = parser.parse_args()
     if not args.style:
-        args.style = "studio" if args.stay_true or args.full_pbr or args.dual_signals else "vanilla"
+        args.style = "studio" if args.stay_true or args.full_pbr or args.dual_signals else "grove"
+    if args.models_dir and args.style != "grove-stack":
+        parser.error("--models-dir requires --style grove-stack")
     if args.full_pbr and args.style != "studio":
         parser.error("--full-pbr is only used by --style studio. Vanilla and Fusion include local maps.")
     if args.style != "studio" and (args.stay_true or args.prepare_base):
@@ -51,6 +54,11 @@ def main():
 
     try:
         local.configure(args.client, args.stay_true, args.out)
+        if args.style in ("grove", "grove-stack"):
+            from grove import build
+
+            build(args.style, args.models_dir)
+            return
         if args.style != "studio":
             from profiles import build_profile
 

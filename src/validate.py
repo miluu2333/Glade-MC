@@ -63,7 +63,8 @@ def refs(obj):
             yield from refs(x)
 
 
-def check(path, full=False, *, profile="studio"):
+def check(path, full=False, *, profile="studio", layers=None):
+    layers = layers or {}
     with zipfile.ZipFile(path) as z:
         names = set(z.namelist())
         require(len(names) == len(z.infolist()) and z.testzip() is None, "ZIP consistency")
@@ -112,6 +113,11 @@ def check(path, full=False, *, profile="studio"):
             if source in names:
                 size = dimensions[source]
                 desc = json.loads(z.read(source + ".mcmeta")) if source + ".mcmeta" in names else {}
+            elif source in layers:
+                require(full and profile == "grove-stack", source)
+                with Image.open(io.BytesIO(layers[source])) as im:
+                    size = im.size
+                desc = json.loads(layers.get(source + ".mcmeta", b"{}").decode("utf-8-sig"))
             else:
                 require(full and source in local.paths, source)
                 with Image.open(io.BytesIO(local.src(source))) as im:
@@ -163,6 +169,18 @@ def check(path, full=False, *, profile="studio"):
                 local.a + "blockstates/redstone_wire.json" not in names,
                 "Display rules belong to the add-on",
             )
+        elif profile in ("grove","grove-stack"):
+            require(not any("/shaders/" in key or key.endswith(".glsl") for key in names), "Pack scope")
+            if profile=="grove":
+                require(sprites <= names, "Illustrated sprites missing")
+                for key, flags in meta().items():
+                    model = resolve(d,"item/"+key)
+                    if flags["customRenderer"]=="true":
+                        continue
+                    parts=model.get("elements",[])
+                    require(parts, "Missing geometry for "+key)
+            else:
+                require(not sprites & names, "Base inventory replacement in the stack")
         elif profile not in ("signals", "minerals", "connections", "flow"):
             raise ValueError("Unknown validation profile")
         available = local.paths | names

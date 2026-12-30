@@ -170,7 +170,7 @@ def curve_plates(normals, mask, layer):
             face(x, 20, 4, 12, 23, 12)
 
 
-def pbr(name, im, animated=False, *, natural=False):
+def pbr(name, im, animated=False, *, natural=False, grove=False):
     w, h = im.size
     s = name.lower()
     c = group(s)
@@ -406,10 +406,14 @@ def pbr(name, im, animated=False, *, natural=False):
         pom = False
     else:
         pom = True
-    if natural:
+    if natural or grove:
         from optics import refine_surface
 
         height, power = refine_surface(s, c, arr, m, v, height, power, R, G, B, A)
+    if grove:
+        from surfaces import response
+
+        height, power = response(s, arr, m, v, height, power, R, G, B, A)
     zh = np.clip(height, 55, 255)
     dx = (np.roll(zh, -1, -1) - np.roll(zh, 1, -1)) / 110 * power
     dy = (np.roll(zh, -1, -2) - np.roll(zh, 1, -2)) / 110 * power
@@ -423,16 +427,22 @@ def pbr(name, im, animated=False, *, natural=False):
     N[..., 3] = np.where(m, zh, 255) if pom else 255
     if worn and (w, h) == (64, 32):
         curve_plates(N, m, 1 if "_layer_1." in s else 2)
-    if natural and s.endswith("/entity/iron_golem/iron_golem.png"):
+    if (natural or grove) and s.endswith("/entity/iron_golem/iron_golem.png"):
         from optics import roll_iron
 
         roll_iron(N, G)
-    if natural and sprite and "_sword" in s and (w, h) == (16, 16):
+    if (natural or grove) and sprite and "_sword" in s and (w, h) == (16, 16) and "/mb3d/" not in s:
         y, x = np.indices((h, w))
         blade = m & (x - y >= 0)
         slope = np.clip((x + y - 15.0) * 19, -32, 32)
         N[..., 0] = np.where(blade, 128 + slope, N[..., 0])
         N[..., 1] = np.where(blade, 128 - slope, N[..., 1])
+    if grove:
+        # The top of a crowned plate points up (LabPBR green < 128).
+        if worn or s.endswith("/entity/iron_golem/iron_golem.png"):
+            N[..., 1] = 256 - N[..., 1]
+        if sprite and "_sword" in s and (w, h) == (16, 16) and "/mb3d/" not in s:
+            N[..., 1] = np.where(blade, 128 + slope, N[..., 1])
     S[..., 0] = np.where(m, np.clip(R, 8, 251), 0)
     S[..., 1] = np.where(m, G, 10)
     S[..., 2] = np.where(m, B, 0)
@@ -440,10 +450,10 @@ def pbr(name, im, animated=False, *, natural=False):
     return enc(N.reshape((h, w, 4))), enc(S.reshape((h, w, 4)))
 
 
-def maps(name, im, anim=None, *, natural=False):
+def maps(name, im, anim=None, *, natural=False, grove=False):
     key = name[:-4]
     outs = {}
-    for pref, b in zip(("_n", "_s"), pbr(name, im, bool(anim and "animation" in anim), natural=natural)):
+    for pref, b in zip(("_n", "_s"), pbr(name, im, bool(anim and "animation" in anim), natural=natural, grove=grove)):
         p = key + pref + ".png"
         outs[p] = b
         if anim and "animation" in anim:
