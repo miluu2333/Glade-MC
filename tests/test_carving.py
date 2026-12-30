@@ -14,6 +14,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from benches import bench, stock, STOCK
 from bookcase import shelves
+from blocks import oppo
 from fireboxes import ovens, cutter, OVENS
 from trades import stations
 from carving import sample
@@ -111,12 +112,20 @@ class Parts(unittest.TestCase):
                 )
                 self.assertEqual(faces, data["face_quads"])
                 self.assertLess(max(faces.values()), 220)
+                if partial:
+                    self.assertNotIn("interior core", data["components"])
                 if not partial:
+                    self.assertEqual(data["components"]["interior core"], 6)
+                    for face in model["elements"][-6:]:
+                        ((f, q),) = face["faces"].items()
+                        self.assertEqual(q["cullface"], oppo[f])
+                    del model["elements"][-6:]
+                    validate_shell(model)
                     self.assertEqual(oblique(model), [0, 0, 0, 0])
 
     def test_missing_return_is_visible_only_obliquely(self):
         m = self.model("gold_block")
-        m["elements"].pop()
+        del m["elements"][-6:]
         for e in m["elements"]:
             if "north" in e["faces"] and e["faces"]["north"].get("cullface") == "north":
                 e["faces"] = {"north": e["faces"]["north"]}

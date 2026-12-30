@@ -116,8 +116,7 @@ def chiseled(d, ledger):
                 "carving/tool_brass",
                 uv=(3, 4, 8, 6),
             )
-        s.finish(d, ledger)
-        ledger[slot]["partial"] = True
+        s.finish(d, ledger, partial=True)
     variants = []
     for index, f in enumerate(("north", "east", "south", "west")):
 

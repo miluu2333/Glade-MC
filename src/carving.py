@@ -9,7 +9,7 @@ from collections import Counter
 import math
 
 from blocks import Builder, pos, oppo
-from returns import exposed, AXES
+from returns import exposed
 from models import DIRS, entry, box
 from pbr import jsbytes
 
@@ -180,33 +180,16 @@ class Carving(Builder):
         return inset(rect, w), inner
 
     def support(self):
-        """Fit a single interior block behind the deepest cut on each side.
+        """Back the shell at the far side, including its narrow corners.
 
-        A T junction between a long edge and two short ones is not guaranteed
-        to round to the same raster sample in every view. An inner core keeps
-        isolated subpixel gaps from exposing the sky. Never close an insert.
+        At a T junction a short edge can round one sample away from a long
+        one. Each plane is an inward-facing lining on the opposite wall.
+        Cull at its actual location, not its normal. For a row of abutting
+        blocks it is the last block that has to retain the end wall.
         """
-        cuts = {}
-        for e in self.es:
-            for f, face in e["faces"].items():
-                if face.get("cullface") != f:
-                    continue
-                axis, sign = AXES[f][0]
-                z = 16 - e["from"][axis] if sign > 0 else e["to"][axis]
-                cuts[f] = max(cuts.get(f, 0), z)
-        if len(cuts) != 6:
-            return
-        lo, hi = [0] * 3, [16] * 3
-        for f, depth in cuts.items():
-            axis, sign = AXES[f][0]
-            if sign > 0:
-                hi[axis] = round(16 - depth - 0.02, 5)
-            else:
-                lo[axis] = round(depth + 0.02, 5)
-        if any(a >= b for a, b in zip(lo, hi)):
-            raise ValueError((self.name, lo, hi))
-        self.es.append(box(lo, hi, {f: "#" + f for f in DIRS}, uv=FULL, cull=True))
-        self.parts["interior core"] += 1
+        for f in DIRS:
+            face = self.put(f, "interior core", FULL, 15.99)
+            face["faces"][f]["cullface"] = oppo[f]
 
     def finish(self, d, ledger, *, partial=False):
         self.es = exposed(self.es)

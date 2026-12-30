@@ -84,16 +84,18 @@ def verify_models(pack, ledger):
                 validate_shell(model, solid=solid)
                 if solid:
                     # The geometry must also stand up without the raster backstop.
+                    count = row["components"].get("interior core", 0)
                     shell = (
-                        {**model, "elements": model["elements"][:-1]}
-                        if row["components"].get("interior core")
+                        {**model, "elements": model["elements"][:-count]}
+                        if count
                         else model
                     )
+                    validate_shell(shell, solid=True)
                     gaps = oblique(shell)
                     if any(gaps):
                         raise ValueError(("oblique gaps", gaps))
             except ValueError as exc:
                 raise ValueError((name, exc.args)) from exc
     return dict(
-        shells=solids, inserts=partial, distinct_geometry=len(seen), oblique_views=4
+        shells=solids, partial=partial, distinct_geometry=len(seen), oblique_views=4
     )
