@@ -97,6 +97,46 @@ def cane(d):
     custom(d, key, key, parts)
 
 
+def berries(d):
+    """Keep the shrub's original silhouette. Give only the ripe fruit real thickness."""
+    for age, points in (
+        (2, ((3, 4), (5, 9), (11, 9))),
+        (3, ((1, 6), (3, 2), (3, 8), (5, 7), (7, 4), (9, 9), (11, 10), (12, 3), (13, 8))),
+    ):
+        name = f"sweet_berry_bush_stage{age}"
+        parts = []
+        # Two unscaled diagonals preserve the round cross-section of each fruit.
+        scale = 0.9 * 2**0.5
+        for angle in (45, -45):
+            rot = {"origin": [8, 8, 8], "axis": "y", "angle": angle}
+            parts.append(
+                box(
+                    (8 - scale * 8, 0, 8),
+                    (8 + scale * 8, 16, 8),
+                    "#skin",
+                    ("north", "south"),
+                    {"north": [16, 0, 0, 16], "south": [0, 0, 16, 16]},
+                    shade=False,
+                    rot=rot,
+                )
+            )
+            for u, v in points:
+                if u == 7 and angle < 0:
+                    continue
+                x = 8 + (u + 1 - 8) * scale
+                y = 15 - v
+                parts.append(
+                    box(
+                        (x - 1.23, y - 1.01, 7.07),
+                        (x + 1.23, y + 1.01, 8.93),
+                        "#skin",
+                        uv=[u + 0.04, v + 0.04, u + 1.96, v + 1.96],
+                        rot=rot,
+                    )
+                )
+        custom(d, name, name, parts)
+
+
 def crystals(d):
     for n, scale in (
         ("small_amethyst_bud", 0.36),
@@ -146,4 +186,5 @@ def crystals(d):
 def garden(d):
     fungi(d)
     cane(d)
+    berries(d)
     crystals(d)

@@ -4,6 +4,40 @@ import re
 import numpy as np
 
 
+def roll_iron(normals, specular):
+    """Round the cast surfaces of the golem, without tinting or bending its vines."""
+    if normals.shape[1:3] != (128, 128):
+        return
+
+    def face(x, y, w, h, su, sv):
+        rect = np.s_[:, y : y + h, x : x + w]
+        metal = specular[rect] == 230
+        u = np.linspace(-1, 1, w, dtype="f4")[None, :]
+        v = np.linspace(1, -1, h, dtype="f4")[:, None]
+        # Keep a relatively flat centre. The rolled lower lip catches colour from the ground.
+        for c, t, strength in ((0, u, su), (1, v, sv)):
+            values = normals[rect][..., c]
+            bend = strength * t * (0.52 + 0.48 * t**2)
+            values[:] = np.where(metal, 128 + 0.45 * (values - 128) + bend, values)
+
+    # The UV origin of each cube lies above its first side, inset by the depth for the top.
+    for x, y, w, h, d, su, sv in (
+        (0, 0, 8, 10, 8, 23, 23),
+        (24, 0, 2, 4, 2, 10, 13),
+        (0, 40, 18, 12, 11, 25, 32),
+        (0, 70, 9, 5, 6, 20, 25),
+        (37, 0, 6, 16, 5, 28, 30),
+        (60, 0, 6, 16, 5, 28, 30),
+        (60, 21, 4, 30, 6, 23, 31),
+        (60, 58, 4, 30, 6, 23, 31),
+    ):
+        for offset in (d, d + w):
+            face(x + offset, y, w, d, 13, 15)
+        for size in (d, w, d, w):
+            face(x, y + d, size, h, su, sv)
+            x += size
+
+
 def refine_surface(s, c, arr, m, v, height, power, R, G, B, A):
     red, green, blue = (arr[..., i] for i in range(3))
     luma = 0.29 * red + 0.58 * green + 0.13 * blue
@@ -23,35 +57,35 @@ def refine_surface(s, c, arr, m, v, height, power, R, G, B, A):
         if "copper_ore" in key:
             ore = (sat > 22) & m
             patina = (green > red * 1.05) & ore
-            paint(ore & ~patina, 209 + v * 9, 234)
+            paint(ore & ~patina, 227 + v * 7, 234)
             paint(patina, 121 + v * 8, 17, 10)
         elif "gold_ore" in key:
-            paint(ore, 226 + v * 8, 231)
+            paint(ore, 237 + v * 6, 231)
         elif "iron_ore" in key:
-            paint(ore, 196 + v * 8, 230)
+            paint(ore, 216 + v * 7, 230)
         elif "coal_ore" in key:
             paint(ore, 86, 13, 21)
         paint(~ore, 52 + v * 5, 10, 32)
         # Avoid a double black border or a raised grid on otherwise plain stone.
-        height = np.where(ore, 249 + v * 3, 195 + np.clip(v, -1.1, 0.65) * 14)
-        power = 0.76
+        height = np.where(ore, 247 + v * 4, 207 + np.clip(v, -1.1, 0.65) * 12)
+        power = 0.72
         A.fill(255)
     elif "/entity/iron_golem/" in s:
         vine = (green > red + 2) & (green > blue + 10)
         flower = ((red > green + 33) & (red > blue + 40)) | ((red > 145) & (green > 116) & (blue < 75))
-        paint(m, 204 + v * 9, 230)
-        paint(vine | flower, 51, 10, 75)
+        paint(m, 231 + v * 7, 230)
+        paint(vine | flower | (luma < 32), 51, 10, 75)
         if "crack" in key:
             paint(m, 48, 11, 40)
         height = np.where(m, 232 + np.clip(v, -1, 1) * 10, 231)
         power = 0.32
     elif "/models/armor/" in s:
         for family, gloss, metal in (
-            ("iron", 207, 230),
+            ("iron", 224, 230),
             ("chainmail", 190, 230),
-            ("gold", 224, 231),
-            ("netherite", 181, 233),
-            ("diamond", 217, 45),
+            ("gold", 237, 231),
+            ("netherite", 202, 233),
+            ("diamond", 227, 45),
         ):
             if key.startswith(family + "_"):
                 paint(m, gloss + v * 8, metal)
@@ -74,10 +108,10 @@ def refine_surface(s, c, arr, m, v, height, power, R, G, B, A):
                 (
                     (a, b)
                     for p, a, b in (
-                        ("iron_", 211, 230),
-                        ("golden_", 224, 231),
-                        ("diamond_", 218, 48),
-                        ("netherite_", 183, 233),
+                        ("iron_", 225, 230),
+                        ("golden_", 236, 231),
+                        ("diamond_", 228, 48),
+                        ("netherite_", 204, 233),
                         ("trident", 194, 40),
                     )
                     if key.startswith(p)
@@ -102,21 +136,25 @@ def refine_surface(s, c, arr, m, v, height, power, R, G, B, A):
                 paint((red > 150) & (green > 112) & (red > blue + 60), 209, 231)
             paint((red > green * 1.8) & (red > blue * 1.75), 142, 20)
             height = np.where(m, 224 + v * 8, 224)
+        elif key.startswith("sweet_berry_bush"):
+            fruit = (red > green * 1.8) & (red > blue * 1.6)
+            paint(~fruit, 60, 10, 90)
+            paint(fruit, 151 + v * 9, 12, 73)
         elif key in ("iron_bars", "chain", "cauldron_side", "stonecutter_saw", "lantern", "soul_lantern"):
             paint((sat < 49) & (luma < 215), 182 + v * 10, 230)
         elif "copper" in key and "raw" not in key:
             # Patina is diffuse. Oxidised blue-green spots should not reflect as polished copper.
             patina = (green > red * 1.04) | (blue > red)
-            paint(~patina, 195 + v * 8, 234)
+            paint(~patina, 217 + v * 8, 234)
             paint(patina, 103 + v * 8, 13, 19)
             height = 235 + v * 9
             if "grate" in key:
                 height = np.where(m, 233 + v * 7, 197)
         elif key in ("gold_block", "iron_block", "diamond_block", "netherite_block", "emerald_block"):
             gloss, metal = {
-                "gold_block": (226, 231),
-                "iron_block": (207, 230),
-                "netherite_block": (179, 233),
+                "gold_block": (237, 231),
+                "iron_block": (224, 230),
+                "netherite_block": (198, 233),
                 "diamond_block": (221, 48),
                 "emerald_block": (204, 36),
             }[key]

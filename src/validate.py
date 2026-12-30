@@ -163,7 +163,7 @@ def check(path, full=False, *, profile="studio"):
                 local.a + "blockstates/redstone_wire.json" not in names,
                 "Display rules belong to the add-on",
             )
-        elif profile not in ("signals", "minerals", "connections"):
+        elif profile not in ("signals", "minerals", "connections", "flow"):
             raise ValueError("Unknown validation profile")
         available = local.paths | names
         todo = {"item/" + i for i in meta()} | {

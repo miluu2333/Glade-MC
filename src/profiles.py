@@ -13,6 +13,7 @@ from atelier import atelier
 from blocks import grain
 from circuits import circuits, gauges
 from compat import redwire
+from flow import flow
 from garden import garden
 from minerals import minerals
 from models import entry
@@ -88,6 +89,7 @@ def package(style, dual=False):
         "minerals": "扩展 · 发光矿框",
         "signals": "扩展 · 红石读数" + ("（双向）" if dual else "（单向）"),
         "connections": "扩展 · 连接纹理",
+        "flow": "扩展 · 水与熔岩流向",
     }[style]
     if natural:
         atelier(d)
@@ -100,6 +102,8 @@ def package(style, dual=False):
         signals(d, dual)
     elif style == "minerals":
         minerals(d)
+    elif style == "flow":
+        flow(d)
     elif style == "connections":
         from connections import connections
 
@@ -164,5 +168,6 @@ def build_profile(style, dual=False):
         package("signals", dual)
         package("minerals")
         package("connections")
+        package("flow")
     else:
         package(style)

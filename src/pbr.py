@@ -423,6 +423,10 @@ def pbr(name, im, animated=False, *, natural=False):
     N[..., 3] = np.where(m, zh, 255) if pom else 255
     if worn and (w, h) == (64, 32):
         curve_plates(N, m, 1 if "_layer_1." in s else 2)
+    if natural and s.endswith("/entity/iron_golem/iron_golem.png"):
+        from optics import roll_iron
+
+        roll_iron(N, G)
     if natural and sprite and "_sword" in s and (w, h) == (16, 16):
         y, x = np.indices((h, w))
         blade = m & (x - y >= 0)
