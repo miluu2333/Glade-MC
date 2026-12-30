@@ -62,10 +62,38 @@ BRICKS = {
     "deepslate_bricks": ("26262e", "303039"),
     "mud_bricks": ("5a402f", "694e3a"),
 }
+# Texture names differ from the corresponding block IDs in two cases.
+FIELDS_BY_BLOCK = {
+    {"grass_block_top": "grass_block", "snow": "snow_block"}.get(tile, tile): tile
+    for tile in FIELDS
+}
+
+
+def borders():
+    """Source, eligible neighbours, contour, visible faces and priority."""
+    for i, key in enumerate(TURF):
+        kind = "grass" if key in ("grass_block", "moss_block") else "soil"
+        yield key, TURF[i + 1 :] + SOIL + ROCK, kind, "top", i + 1
+    for i, key in enumerate(SOIL):
+        # In 1.21.1 mud can receive a Continuity overlay but cannot emit it.
+        if key != "mud":
+            yield key, SOIL[i + 1 :] + ROCK, "soil", "all", 7
+    for i, key in enumerate(ROCK):
+        yield key, ROCK[i + 1 :] + ("mud",), "stone", "all", 9
+    for key in UNDERGROUND[:2]:
+        yield key, ("netherrack", "blackstone", "basalt"), "grass", "top", 5
+    yield (
+        "netherrack",
+        ("soul_sand", "soul_soil", "blackstone", "basalt"),
+        "stone",
+        "all",
+        11,
+    )
 
 
 def check_contacts(path):
     """Audit the finished archive in both directions, including stack filters."""
+    expected = {src: (set(targets), faces) for src, targets, _, faces, _ in borders()}
     reached = set()
     edges = set()
     walls = set()
@@ -79,13 +107,22 @@ def check_contacts(path):
                 for line in pack.read(name).decode("ascii").splitlines()
                 if line
             )
-            targets = set(rule["matchBlocks"].split())
-            if not targets:
+            targets = set(rule.get("matchBlocks", "").split())
+            if not targets or not name.startswith(ROOT):
                 raise ValueError(name)
             method = rule["method"]
+            faces = rule.get("faces", "all")
             if method == "overlay":
-                source = rule["connectBlocks"]
-                if source not in TERRAIN or not targets <= TERRAIN or source in targets:
+                source = rule.get("connectBlocks")
+                if (
+                    source not in TERRAIN
+                    or not targets <= TERRAIN
+                    or source in targets
+                    or expected.pop(source, None) != (targets, faces)
+                    or "matchTiles" in rule
+                    or "connectTiles" in rule
+                    or rule.get("tiles") != "0-16"
+                ):
                     raise ValueError(name)
                 edges.update((source, t) for t in targets)
                 reached.update(targets | {source})
@@ -93,20 +130,41 @@ def check_contacts(path):
                 if (
                     len(targets) != 1
                     or not targets <= BRICKS.keys()
+                    or walls & targets
+                    or faces != "all"
                     or rule.get("connect") != "block"
                     or "connectBlocks" in rule
+                    or "connectTiles" in rule
+                    or len(rule.get("tiles", "").split()) != 47
+                    or rule["tiles"].split()[0] != "<skip>"
                 ):
                     raise ValueError(name)
-                if rule["matchTiles"] != rule["matchBlocks"]:
+                if rule.get("matchTiles") != rule["matchBlocks"]:
                     raise ValueError(name)
                 walls.update(targets)
             elif method == "repeat":
-                if not targets <= TERRAIN:
+                block = rule["matchBlocks"]
+                if (
+                    block not in FIELDS_BY_BLOCK
+                    or block in regional
+                    or block not in TERRAIN
+                    or rule.get("matchTiles") != FIELDS_BY_BLOCK[block]
+                    or "connectBlocks" in rule
+                    or "connectTiles" in rule
+                    or faces != ("top" if block == "grass_block" else "all")
+                    or (rule.get("width"), rule.get("height")) != ("3", "3")
+                    or rule.get("tiles") != "0-8"
+                ):
                     raise ValueError(name)
                 regional.update(targets)
             else:
                 raise ValueError((name, method))
-        if walls != BRICKS.keys() or reached | regional != TERRAIN:
+        if (
+            expected
+            or regional != FIELDS_BY_BLOCK.keys()
+            or walls != BRICKS.keys()
+            or reached | regional != TERRAIN
+        ):
             raise ValueError("Incomplete transition inventory")
         if any((b, a) in edges for a, b in edges):
             raise ValueError("Two competing donors")
@@ -218,56 +276,30 @@ def natural_contacts(d, shapes=None):
         raise ValueError(
             f"Unrecognized block IDs in transition policy: {sorted(missing)}"
         )
-    for tile in FIELDS:
-        block = {"grass_block_top": "grass_block", "snow": "snow_block"}.get(tile, tile)
+    for block, tile in FIELDS_BY_BLOCK.items():
         if block not in TERRAIN:
             raise ValueError(block)
         repeat_block(d, block, tile)
         notes[block].add("continuous field")
 
-    def contact(source, targets, kind, faces, level):
-        targets = set(targets) - {source}
-        if not targets:
-            return
-        if not ({source} | targets) <= TERRAIN:
+    relations = {}
+    for source, adjacent, kind, faces, level in borders():
+        targets = set(adjacent)
+        if not targets or source in targets or not ({source} | targets) <= TERRAIN:
             raise ValueError(source)
         fringe(d, source, targets, kind, faces, level, draw=contact_pixels)
+        relations[source] = {"faces": faces, "onto": sorted(targets)}
         for name in {source} | targets:
             notes[name].add("natural ground")
-
-    for i, key in enumerate(TURF):
-        contact(
-            key,
-            TURF[i + 1 :] + SOIL + ROCK,
-            "grass" if key in ("grass_block", "moss_block") else "soil",
-            "top",
-            i + 1,
-        )
-    for i, key in enumerate(SOIL):
-        if key == "mud":
-            # In 1.21.1 mud accepts neighbouring overlays, but Continuity's
-            # standard overlay never emits one from this donor. Let gravel,
-            # sand, clay and the exposed rock edge meet the mud instead.
-            continue
-        contact(key, SOIL[i + 1 :] + ROCK, "soil", "all", 7)
-    for i, key in enumerate(ROCK):
-        contact(key, ROCK[i + 1 :] + ("mud",), "stone", "all", 9)
-    for key in UNDERGROUND[:2]:
-        contact(key, ("netherrack", "blackstone", "basalt"), "grass", "top", 5)
-    contact(
-        "netherrack",
-        ("soul_sand", "soul_soil", "blackstone", "basalt"),
-        "stone",
-        "all",
-        11,
-    )
     for name in BRICKS:
         brickwork(d, name)
         notes[name].add("matching mortar")
+        relations[name] = {"faces": "all", "onto": [name]}
     return {
         n: {
             "shape": "entity" if n in ("item_frame", "glow_item_frame") else form,
             "features": sorted(notes[n]) or ["native boundary"],
+            **({"border": relations[n]} if n in relations else {}),
             "transition": "terrain"
             if n in TERRAIN
             else "bond"

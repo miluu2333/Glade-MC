@@ -81,6 +81,82 @@ class TransitionTests(unittest.TestCase):
             self.assertFalse(ink[2:14, 2:14].any())
             self.assertFalse(bedding(key, "ltb")[:, :2].any())
 
+    def test_border_manifest_freezes_each_pair_and_face(self):
+        # Independent reference matrix. Mud receives every other overworld
+        # ground material. End stone only carries its own continuous field.
+        caps = "snow_block grass_block moss_block podzol mycelium".split()
+        sediment = "rooted_dirt coarse_dirt dirt gravel sand red_sand clay".split()
+        rocks = (
+            "stone andesite diorite granite tuff calcite deepslate cobblestone "
+            "cobbled_deepslate blackstone basalt sandstone red_sandstone"
+        ).split()
+        overworld = caps + sediment + rocks + ["mud"]
+        beyond = {
+            "crimson_nylium",
+            "warped_nylium",
+            "netherrack",
+            "soul_sand",
+            "soul_soil",
+            "end_stone",
+        }
+        self.assertEqual(TERRAIN, set(overworld) | beyond)
+        wanted = {
+            (a, b): "top" if a in caps else "all"
+            for i, a in enumerate(overworld)
+            for b in overworld[i + 1 :]
+        }
+        for source in ("crimson_nylium", "warped_nylium"):
+            for target in ("netherrack", "blackstone", "basalt"):
+                wanted[source, target] = "top"
+        for target in ("blackstone", "basalt", "soul_sand", "soul_soil"):
+            wanted["netherrack", target] = "all"
+        for brick in BRICKS:
+            wanted[brick, brick] = "all"
+        current = {
+            (key, target): row["border"]["faces"]
+            for key, row in self.states.items()
+            for target in row.get("border", {}).get("onto", [])
+        }
+        self.assertEqual(current, wanted)
+        self.assertEqual(len(wanted), 340)
+        self.assertEqual(sum(v == "top" for v in current.values()), 121)
+
+    def test_reject_changes_even_when_both_ids_are_allowed(self):
+        def archive(key, old, new):
+            out = io.BytesIO()
+            with ZipFile(out, "w") as z:
+                z.writestr("pack.mcmeta", descriptor("grove-stack", True, carved=True))
+                for path, value in self.d.items():
+                    if path == key:
+                        if old is None:
+                            continue
+                        self.assertIn(old, value)
+                        value = value.replace(old, new)
+                    if path.endswith(".properties"):
+                        z.writestr(path, value)
+            return out
+
+        for suffix, old, new in (
+            ("02_top/grass_block_top", b"faces=top", b"faces=all"),
+            ("02_top/grass_block_top", b" granite ", b" end_stone "),
+            ("02_top/grass_block_top", b" dirt ", b" "),
+            ("22_mortar/bricks", b"connect=block", b"connect=tile"),
+            ("22_mortar/bricks", b"orient=NONE", b"connectTiles=stone_bricks"),
+            ("22_mortar/bricks", b"<skip>", b"0"),
+            ("30_field/grass_block_top", b"faces=top", b"faces=all"),
+            ("30_field/stone", b"matchTiles=stone", b"matchTiles=oak_planks"),
+            ("30_field/stone", None, None),
+            ("30_field/mud", b"height=3", b"height=2"),
+        ):
+            with self.subTest(path=suffix, option=old):
+                path = next(
+                    k
+                    for k in self.d
+                    if k.endswith("/" + suffix + "/surface.properties")
+                )
+                with self.assertRaises(ValueError):
+                    check_contacts(archive(path, old, new))
+
     def test_placement_and_inventory_use_the_same_joint_bed(self):
         for name in BRICKS:
             states = json.loads(self.d[a + "blockstates/" + name + ".json"])
