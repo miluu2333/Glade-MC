@@ -10,10 +10,13 @@ from collections import Counter
 from PIL import Image, ImageDraw
 
 from blocks import build_blocks
+from circuits import circuits
 from compat import compatibility, redwire
+from tracks import tracks
 from gear import materials
 from joinery import joinery
 from local import ROOT, a, base, first, paths, savejson, src, st, ts, work
+from minerals import minerals
 from models import make_items
 from pbr import goodpath, group, jsbytes, maps, png
 from relief import refine
@@ -144,7 +147,7 @@ def target(n):
     return None
 
 
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 
 
 def manifest(overlay, full):
@@ -180,6 +183,7 @@ def bundle(full=False):
     name = f"Glade-MC-{VERSION}{suffix}"
     target_path = work / (name + ".zip")
     d = {"pack.png": cover()}
+    minerals(d)
     decor = build_blocks(d)
     details = make_items(d, decor)
     if len(details) != 1332:
@@ -190,6 +194,8 @@ def bundle(full=False):
     materials(d)
     ct = compatibility(d) if overlay else 0
     redwire(d)
+    circuits(d)
+    tracks(d)
     meta = manifest(overlay, full)
     if overlay:
         overrides = [re.escape(n[len(a) :]) for n in sorted(d) if n.endswith(".properties")]

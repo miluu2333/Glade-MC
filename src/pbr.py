@@ -328,6 +328,29 @@ def pbr(name, im, animated=False):
         glow((l > 140) | (green > 125) & (blue > 125), np.minimum(184, l * 0.53))
     if "/armor/" in s and any(x in s for x in ("diamond", "chainmail", "iron", "netherite", "gold")):
         height = 221 + v * 19
+    # Treat worn armour as shaped plates. Preserve a wide range of roughness across materials.
+    worn = "/models/armor/" in s and c in ("gem", "gold", "iron", "obsidian")
+    if worn:
+        gloss, fresnel = {
+            "gem": (215, 51),
+            "gold": (209, 231),
+            "iron": (183, 230),
+            "obsidian": (169, 233),
+        }[c]
+        paint(m, gloss + np.clip(v, -1, 1) * 10, fresnel, 0)
+    if sprite and "_sword" in s:
+        y, x = np.indices(m.shape[-2:])
+        grip = (x - y < -5) & (x + y >= 13)
+        paint(grip, 64, 10, 31)
+    if "redstone_lens" in s:
+        paint(m, 172, 21, 2)
+        if "lens_on" in s:
+            glow(m, 45 + l * 0.57)
+        else:
+            A.fill(255)
+    if "redstone_signal_" in s:
+        paint(m, 109, 12, 0)
+        glow(m & (l > 210), 32)
     if m.mean() < 0.975:
         edge = m & (
             (~np.roll(m, 1, -2)) | (~np.roll(m, -1, -2)) | (~np.roll(m, 1, -1)) | (~np.roll(m, -1, -1))
@@ -346,6 +369,10 @@ def pbr(name, im, animated=False):
             power = 0.49
         if entity:
             power = 0.33
+        if worn:
+            # Open UV edges must not cast a black bevel across the neighbouring face.
+            height = np.where(m, 231 + v * 14, 223)
+            power = 0.38
         pom = False
     else:
         pom = True

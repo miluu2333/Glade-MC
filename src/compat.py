@@ -119,92 +119,93 @@ def compatibility(d):
 
 
 def redwire(d):
-    # Keep all connection states, including climbing and dots, while adding one of sixteen signal plates.
+    """Build a continuous six-pixel wire with a separately tinted core and inlaid digits."""
     for which in ("line0", "line1", "dot"):
         o = Sprite()
-        if which == "dot":
-            o.R("#a7a7a7", 5, 5, 10, 10)
-            o.R("#ffffff", 6, 6, 9, 9)
-        else:
-            o.R("#a4a4a4", 6, 0, 9, 15)
-            o.R("#ffffff", 7, 0, 8, 15)
-            for y in (2, 12):
-                o.L("#c0c0c0", 7, y, 8, y)
+        o.R("#efefef", 0, 0, 15, 15)
+        if which != "dot":
+            for x, shade in (
+                (0, "#bebebe"),
+                (1, "#dedede"),
+                (2, "#ffffff"),
+                (14, "#dadada"),
+                (15, "#b8b8b8"),
+            ):
+                o.L(shade, x, 0, x, 15)
         d[base + "redstone_dust_" + which + ".png"] = png(o.im)
-    state = {"multipart": []}
-    parts = state["multipart"]
-
-    def part(cond, n, y=0):
-        apl = {"model": n if n.startswith("block/") else "block/" + n}
-        if y:
-            apl.update(y=y)
-        parts.append({"when": cond, "apply": apl})
-
-    # The two independent sides join exactly at the centre.
     sw = "side|up"
-    part(
-        {
-            "OR": [dict.fromkeys(HORIZ, "none")]
-            + [{x: sw, z: sw} for x in ("east", "west") for z in ("north", "south")]
-        },
-        "redstone_dust_dot",
-    )
-    for idx, face in enumerate(["north", "east", "south", "west"]):
-        part({face: sw}, "redstone_dust_side0", idx * 90)
-        part({face: "up"}, "redstone_dust_up", idx * 90)
+    parts = []
+
+    def part(cond, name, y=0):
+        target = {"model": "block/glade/" + name}
+        if y:
+            target["y"] = y
+        parts.append({"when": cond, "apply": target})
+
+    def wire(name, start, stop, faces, material="line0"):
+        tex = "block/redstone_dust_" + material
+        obj = {
+            "ambientocclusion": False,
+            "textures": {"particle": tex, "wire": tex},
+            "elements": [box(start, stop, "#wire", faces, [0, 0, 16, 16], tint=0)],
+        }
+        d[entry("block/glade/" + name)] = jsbytes(obj)
+
+    wire("trace", (5, 0.025, 0), (11, 0.92, 5), ("west", "east", "up", "down"))
+    wire("trace_up", (5, 0.92, 0.012), (11, 16.03, 0.89), ("west", "east", "south", "north", "up"))
+    wire("trace_cap", (5, 0.025, 5), (11, 0.92, 5), ("north",), "dot")
+    # Suppress internal faces between the central piece and its neighbours.
+    for i, face in enumerate(("north", "east", "south", "west")):
+        part({face: sw}, "trace", i * 90)
+        part({face: "none"}, "trace_cap", i * 90)
+        part({face: "up"}, "trace_up", i * 90)
     for k in range(16):
         o = Sprite(32)
         text = str(k)
-        xx = 14 if len(text) == 1 else 12
-        # Mirrored viewing positions, upright numbers on either side of a trace.
-        ink = "#f3b291" if k == 0 else "#fff6cd" if k < 15 else "#fffadc"
-        bkg = "#412428" if k == 0 else "#5e1424" if k < 9 else "#9c1725"
-        for side in range(2):
-
-            def xy(x, y, side=side):
-                return (x, y) if not side else (31 - x, 31 - y)
-
-            glyph = [
-                xy(xx + 4 * i + j % 3, 18 + j // 3)
-                for i, c in enumerate(text)
-                for j, t in enumerate(ic.digits[int(c)])
-                if t == "1"
-            ]
-            for x, y in glyph:
-                o.R(bkg, x - 1, y - 1, x + 1, y + 1)
-            for x, y in glyph:
-                o.dot(x, y, ink)
-        key = "block/glade/redstone_signal_" + str(k)
+        start = 13 if len(text) == 1 else 9
+        ink = "#ce9883" if k == 0 else "#fff7e6"
+        # Two 3x5 numerals fit within the wire. Read either side without a floating billboard.
+        for i, c in enumerate(text):
+            for idx, bit in enumerate(ic.digits[int(c)]):
+                if bit == "1":
+                    x = start + i * 8 + 2 * (idx % 3)
+                    y = 18 + 2 * (idx // 3)
+                    o.R(ink, x, y, x + 1, y + 1)
+                    o.R(ink, 30 - x, 30 - y, 31 - x, 31 - y)
+        name = "redstone_signal_" + str(k)
+        key = "block/glade/" + name
         d[ts + key + ".png"] = png(o.im)
         d[entry(key)] = jsbytes(
             {
                 "ambientocclusion": False,
-                "textures": {"particle": "block/redstone_dust_dot", "readout": key},
+                "textures": {
+                    "particle": "block/redstone_dust_dot",
+                    "wire": "block/redstone_dust_dot",
+                    "readout": key,
+                },
                 "elements": [
-                    box((0, 0.32, 0), (16, 0.32, 16), "#readout", ["up"], [0, 0, 16, 16], False)
+                    box((5, 0.025, 5), (11, 0.92, 11), "#wire", ("up", "down"), [0, 0, 16, 16], tint=0),
+                    box((5, 0.958, 5), (11, 0.958, 11), "#readout", ["up"], [0, 0, 16, 16], False),
                 ],
             }
         )
         part(
             {
-                "power": str(k),
-                "OR": [
-                    {"east": sw},
-                    {"west": sw},
-                    {"east": "none", "west": "none", "north": "none", "south": "none"},
-                ],
+                "AND": [
+                    {"power": str(k)},
+                    {"OR": [{"east": sw}, {"west": sw}, dict.fromkeys(HORIZ, "none")]},
+                ]
             },
-            key,
+            name,
         )
         part(
-            {"power": str(k), "east": "none", "west": "none", "OR": [{"north": sw}, {"south": sw}]},
-            key,
+            {
+                "AND": [
+                    {"power": str(k), "east": "none", "west": "none"},
+                    {"OR": [{"north": sw}, {"south": sw}]},
+                ]
+            },
+            name,
             90,
         )
-    # The multipart language requires AND/OR nodes to be stand-alone expressions.
-    for row in parts:
-        w = row["when"]
-        if "OR" in w and len(w) > 1:
-            other = w.pop("OR")
-            row["when"] = {"AND": [w, {"OR": other}]}
-    d[a + "blockstates/redstone_wire.json"] = jsbytes(state)
+    d[a + "blockstates/redstone_wire.json"] = jsbytes({"multipart": parts})
