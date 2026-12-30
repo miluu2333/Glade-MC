@@ -112,3 +112,78 @@ def circuits(d):
             name = "comparator" + suffix + ("_subtract" if subtract else "")
             component(d, name, on, subtract=subtract)
     note_faces(d)
+
+
+def gauges(d):
+    """Level and power indicators from real blockstate properties, with vanilla base models."""
+    from blocks import HORIZ, pos
+
+    for name, prop, count in (
+        ("target", "power", 16),
+        ("composter", "level", 9),
+        ("cauldron", None, 1),
+        ("water_cauldron", "level", 4),
+        ("powder_snow_cauldron", "level", 4),
+        ("lava_cauldron", None, 1),
+    ):
+        liquid = "cauldron" in name
+        rules = []
+
+        def apply(key, value=None):
+            part = {"apply": {"model": "block/" + key}}
+            if prop and value is not None:
+                part["when"] = {prop: str(value)}
+            rules.append(part)
+
+        if count == 1 or not liquid:
+            apply(name)
+        for n in range(1 if liquid and prop else 0, count):
+            if name == "composter" and n:
+                apply("composter_contents" + ("_ready" if n == 8 else str(n)), n)
+            if liquid and prop:
+                apply(name + ("_full" if n == 3 else "_level" + str(n)), n)
+            level = 3 if name == "lava_cauldron" else n
+            key = "glade/" + name + "_meter_" + str(level)
+            tex = Sprite()
+            if liquid:
+                colour = {
+                    "water_cauldron": "#64b6fe",
+                    "lava_cauldron": "#ff8524",
+                    "powder_snow_cauldron": "#e6f7ff",
+                    "cauldron": "#4b5058",
+                }[name]
+                tex.R("#383b42", 3, 0, 12, 15)
+                for j in range(3):
+                    y = 11 - 5 * j
+                    tex.R(colour if j < level else "#20232c", 4, y, 11, y + 3)
+                    tex.L("#a6b2bf", 4, y - 1, 11, y - 1)
+                half = 2.08
+            else:
+                tex.R("#9c3b32" if name == "target" else "#69442c", 0, 0, 15, 15)
+                for i, char in enumerate(str(n)):
+                    for j, bit in enumerate(digits[int(char)]):
+                        if bit == "1":
+                            x = (5 if n < 10 else 1) + i * 8 + (j % 3) * 2
+                            y = 3 + (j // 3) * 2
+                            tex.R("#fff2da", x, y, x + 1, y + 1)
+                half = 3.25
+            faces = []
+            for f in HORIZ:
+                p = pos(f, 8 - half, 4, -0.055)
+                q = pos(f, 8 + half, 12, -0.055)
+                faces.append(
+                    box(
+                        [min(x, y) for x, y in zip(p, q)],
+                        [max(x, y) for x, y in zip(p, q)],
+                        "#meter",
+                        [f],
+                        [0, 0, 16, 16],
+                        cull=True,
+                    )
+                )
+            d[base + key + ".png"] = png(tex.im)
+            d[entry("block/" + key)] = jsbytes(
+                {"textures": {"particle": "#meter", "meter": "block/" + key}, "elements": faces}
+            )
+            apply(key, n)
+        d[a + "blockstates/" + name + ".json"] = jsbytes({"multipart": rules})

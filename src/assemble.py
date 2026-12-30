@@ -134,6 +134,7 @@ def target(n):
                 "bell/",
                 "enchanting_table_book",
                 "armorstand/",
+                "iron_golem/",
                 "lead_knot",
                 "end_crystal/",
             )

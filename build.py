@@ -30,14 +30,30 @@ def main():
         action="store_true",
         help="Write a second, private copy of the local Stay True base for Continuity.",
     )
+    parser.add_argument(
+        "--style",
+        choices=("vanilla", "fusion", "addons", "studio"),
+        help="Local vanilla or fusion profile, separate addons, or the illustrated studio pack",
+    )
     parser.add_argument("--out", type=Path, help="Output directory (default: dist)")
     args = parser.parse_args()
+    if not args.style:
+        args.style = "studio" if args.stay_true or args.full_pbr or args.dual_signals else "fusion"
+    if args.style != "studio" and (args.stay_true or args.prepare_base):
+        parser.error("Stay True is a separate option for --style studio")
+    if args.dual_signals and args.style not in ("studio", "addons"):
+        parser.error("--dual-signals is available with --style addons or --style studio")
     if args.prepare_base and not args.stay_true:
         parser.error("--prepare-base requires --stay-true")
     import local
 
     try:
         local.configure(args.client, args.stay_true, args.out)
+        if args.style != "studio":
+            from profiles import build_profile
+
+            build_profile(args.style, dual=args.dual_signals)
+            return
         from assemble import bundle
 
         pack = bundle(args.full_pbr, dual=args.dual_signals)

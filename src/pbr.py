@@ -170,7 +170,7 @@ def curve_plates(normals, mask, layer):
             face(x, 20, 4, 12, 23, 12)
 
 
-def pbr(name, im, animated=False):
+def pbr(name, im, animated=False, *, natural=False):
     w, h = im.size
     s = name.lower()
     c = group(s)
@@ -406,6 +406,10 @@ def pbr(name, im, animated=False):
         pom = False
     else:
         pom = True
+    if natural:
+        from optics import refine_surface
+
+        height, power = refine_surface(s, c, arr, m, v, height, power, R, G, B, A)
     zh = np.clip(height, 55, 255)
     dx = (np.roll(zh, -1, -1) - np.roll(zh, 1, -1)) / 110 * power
     dy = (np.roll(zh, -1, -2) - np.roll(zh, 1, -2)) / 110 * power
@@ -419,6 +423,12 @@ def pbr(name, im, animated=False):
     N[..., 3] = np.where(m, zh, 255) if pom else 255
     if worn and (w, h) == (64, 32):
         curve_plates(N, m, 1 if "_layer_1." in s else 2)
+    if natural and sprite and "_sword" in s and (w, h) == (16, 16):
+        y, x = np.indices((h, w))
+        blade = m & (x - y >= 0)
+        slope = np.clip((x + y - 15.0) * 19, -32, 32)
+        N[..., 0] = np.where(blade, 128 + slope, N[..., 0])
+        N[..., 1] = np.where(blade, 128 - slope, N[..., 1])
     S[..., 0] = np.where(m, np.clip(R, 8, 251), 0)
     S[..., 1] = np.where(m, G, 10)
     S[..., 2] = np.where(m, B, 0)
@@ -426,10 +436,10 @@ def pbr(name, im, animated=False):
     return enc(N.reshape((h, w, 4))), enc(S.reshape((h, w, 4)))
 
 
-def maps(name, im, anim=None):
+def maps(name, im, anim=None, *, natural=False):
     key = name[:-4]
     outs = {}
-    for pref, b in zip(("_n", "_s"), pbr(name, im, bool(anim and "animation" in anim))):
+    for pref, b in zip(("_n", "_s"), pbr(name, im, bool(anim and "animation" in anim), natural=natural)):
         p = key + pref + ".png"
         outs[p] = b
         if anim and "animation" in anim:
