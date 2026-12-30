@@ -304,6 +304,19 @@ class MineralSelection(unittest.TestCase):
             )
         )
 
+    def test_repainted_quartz_highlights_cannot_move_the_crystal_edge(self):
+        path = base + "nether_quartz_ore.png"
+        samples = []
+        for shade in ("#ad716c", "#eee5de"):
+            im = Image.new("RGB", (16, 16), "#713132")
+            im.paste(shade, (4, 3, 9, 12))
+            im.paste("#af9582", (7, 5, 13, 9))
+            samples.append(maps(path, im, grove=True, carved=True))
+        self.assertEqual(*samples)
+        spec = raster(samples[0][base + "nether_quartz_ore_s.png"])
+        self.assertGreater(spec[7, 6, 0], spec[3, 4, 0])
+        self.assertLess(spec[4, 3, 0], spec[3, 4, 0])
+
     def test_optional_glow_changes_only_the_ore_emission_channel(self):
         def sample(p):
             name = p[len(base) : -4]

@@ -244,6 +244,16 @@ def component_response(s, arr, m, v, height, power, R, G, B, A):
             paint("patina", ore & (g > r * 1.04))
         if kind == "coal":
             R[:] = np.where(ore, 82 + pixel * 4, R)
+        if kind == "nether_quartz":
+            # The compatible stack repaints a few quartz highlights without
+            # moving the vein. A highlight is neither a hole nor a bevel.
+            # Measure the shoulder inside the vein. Sample the host directly
+            # so bright crystals cannot change its average roughness.
+            u = np.pad(ore.astype("f4"), ((0, 0), (1, 1), (1, 1)))
+            width = u[:, :-2, 1:-1] + u[:, 2:, 1:-1] + u[:, 1:-1, :-2] + u[:, 1:-1, 2:]
+            host = np.clip((r - 97) / 43, -1, 1)
+            R[:] = np.where(ore, 129 + 3 * width, 49 + 5 * host)
+            return np.where(ore, 246 + width * 0.6, 240 + 3 * host), 0.26
         return np.where(ore, 246 + pixel * 1.4, 240 + pixel * 3), 0.26
     if key in STORAGE:
         raw = key.startswith("raw_")
