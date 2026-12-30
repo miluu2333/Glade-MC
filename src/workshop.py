@@ -18,6 +18,7 @@ from apothecary import apothecary, VESSELS, RACK, BOTTLES
 from glassware import glassware
 from karst import dripstone
 from sediment import topography
+from nursery import cultivate
 
 FIRES = tuple(k + "_" for k in OVENS) + ("stonecutter_",)
 
@@ -35,6 +36,7 @@ TIMBER = (
 
 def carve(d, ledger):
     stock(d)
+    cultivate(d)
     metalwork(d, ledger)
     minerals(d, ledger)
     masonry(d, ledger)
@@ -133,6 +135,16 @@ def component_response(s, arr, m, v, height, power, R, G, B, A):
     if not s.startswith(base):
         return topography(s, height, power, R)
     key = s[len(base) : -4]
+    if key.startswith("tending/"):
+        pixel = np.clip(v, -1, 1)
+        fruit = key.endswith("_skin") or key.endswith(("sweet_berry", "lantern_berry"))
+        R[:] = (99 if fruit else 45) + 4 * pixel
+        G.fill(11)
+        B.fill(15 if fruit else 53)
+        A.fill(255)
+        if key == "tending/lantern_berry":
+            A[:] = np.clip(37 + arr[..., 1] * 0.56, 45, 179)
+        return 248 + 1.8 * pixel, 0.13
     if not (
         key.startswith((STOCK_PATH,) + TIMBER + FIRES)
         or key in METALS

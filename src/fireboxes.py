@@ -14,8 +14,14 @@ def firebox(b):
     f = "north"
     p = b.put
     # The flue and the firebox each widen by two stones towards the floor.
-    # Reveals use soot-stained fireclay, while the rear keeps the native fire.
-    p(f, "rear firebrick", FULL, 2.16)
+    # Reveals use fireclay. Only the recessed fuel uses animated artwork.
+    p(
+        f,
+        "rear firebrick",
+        FULL,
+        2.16,
+        material="fuel",
+    )
     for y, Y in ((0, 3), (7, 11), (15.60, 16)):
         p(f, "stone bar", (0, y, 16, Y), 0, 2.16, walls="tb", edge="carving/fireclay")
     for y, Y, x in (
@@ -48,7 +54,13 @@ def firebox(b):
 def blast(b):
     f = "north"
     p = b.put
-    p(f, "red hot core", FULL, 1.95)
+    p(
+        f,
+        "red hot core",
+        FULL,
+        1.95,
+        material="fuel",
+    )
     for x, X, y, Y in (
         (0, 16, 0, 7.08),
         (0, 16, 12.03, 16),
@@ -89,7 +101,13 @@ def blast(b):
 def smoke(b):
     f = "north"
     p = b.put
-    p(f, "smoke chamber", FULL, 2.33)
+    p(
+        f,
+        "smoke chamber",
+        FULL,
+        2.33,
+        material="fuel",
+    )
     for y, Y in ((0, 3.95), (8, 9.21), (14.45, 16)):
         p(f, "smoker rail", (0, y, 16, Y), 0, 2.33, walls="tb", edge="carving/fireclay")
     for x, X in ((0, 5), (12, 16)):
@@ -209,6 +227,7 @@ def ovens(d, ledger):
         for lit in (False, True):
             k = name + ("_on" if lit else "")
             b = Carving(k)
+            b.t["fuel"] = "block/tending/" + name + "_coals" if lit else b.t["north"]
             shell(b, name)
             front(b)
             b.finish(d, ledger)

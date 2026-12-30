@@ -27,7 +27,7 @@ from validate import check
 from woodland import undergrowth, woodland
 
 VERSION = "2.2.0"
-CARVED_VERSION = "2.3.0-alpha.2"
+CARVED_VERSION = "2.3.0-alpha.3"
 # Low to high. The two adapters deliberately precede any reads of the four packages.
 STACK = {
     "MB-3D 1.6.0 Glade compat": "f70a4702cdeb1ef0ef2f47b24612b6b404ac4eb85ad71f4c8247e211efdbd2fe",
@@ -236,8 +236,12 @@ def generated(style, *, ledger=None):
     small_goods(d)
     if ledger is not None:
         from workshop import carve
+        from fittings import fittings, panels
 
         blocks = carve(d, ledger)
+        fittings(d)
+        if style == "grove":
+            panels(d)
     else:
         blocks = contacts(d)
     return d, blocks, raised
