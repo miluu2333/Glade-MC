@@ -4,17 +4,27 @@
 
 ## 2.3 雕刻 · Alpha 3
 
-准备 Python 3.12、下方列出的依赖和本机 Java 版 1.21.1 客户端文件。执行 `python build.py --client inputs/1.21.1.jar --style carved-local --out dist/a3` 生成 S2 本机增强独立版。单独启用生成的 ZIP 即可。使用组合版时，需另行准备四个底包。
+在 `main` 上准备 Python 3.12 和本机 Java 版 1.21.1 原始客户端。把示例中的路径换成本机 JAR 的位置。在仓库根目录安装依赖，下面两条构建命令任选一条。
+
+```sh
+python -m pip install -r requirements.txt
+# S1 公开独立版，主线默认等同于 --style carved
+python build.py --client inputs/1.21.1.jar --out dist/a3
+# S2 本机增强独立版，推荐个人使用
+python build.py --client inputs/1.21.1.jar --style carved-local --out dist/a3
+```
+
+单独启用所选的 ZIP 即可。组合版需另行准备四个底包。[接手开发](../CONTRIBUTING.md)列出了测试步骤和各阶段源码快照。
 
 [主包、扩展构建与叠放顺序](SAMPLES.md) · [Alpha 2 源码](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha2) · [Alpha 2 说明](CLOSEUPS.md)
 
 ## 2.3 雕刻 · Alpha 1
 
-先按下方步骤准备 Python 和 Java 1.21.1 客户端文件。使用 `--style carved` 单独生成新版。组合包改用 `--style carved-stack` 和专用的 `--plants-only` 适配结果，详见[雕刻版安装与验证](CARVING.md)。将两个版本的输入目录分开，避免混入旧版草地过渡。
+复现 Alpha 1 请在 [Alpha 1 快照](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha1)上使用 `--style carved`。组合包改用 `--style carved-stack` 和专用的 `--plants-only` 适配结果，详见[雕刻版安装与验证](CARVING.md)。将两个版本的输入目录分开，避免混入旧版草地过渡。
 
 ## 2.2 林野
 
-默认构建独立版。Python 3.11 或以上，建议使用 3.12。下载、验证、组合版的准备步骤和各类输出见[林野指南](GROVE.md)。
+在主线上显式选择 `--style grove` 或 `--style grove-stack`。Python 3.11 或以上，建议使用 3.12。下载、验证、组合版的准备步骤和各类输出见[林野指南](GROVE.md)。
 
 ```sh
 python -m pip install -r requirements.txt

@@ -78,7 +78,9 @@ python build.py --client inputs/1.21.1.jar --style carved-signals --out dist/a3
 python build.py --client inputs/1.21.1.jar --style carved-signals --dual-signals --out dist/a3
 ```
 
-`carved-extras` 输出 17 个扩展和一份选项清单。另两条读数命令各输出一个包。未指定样式时仍构建林野 2.2。不同版本使用不同输出目录，避免覆盖旧文件。
+`carved-extras` 输出 17 个扩展和一份选项清单。另两条读数命令各输出一个包。不同版本使用不同输出目录，避免覆盖旧文件。
+
+主线 `main` 仅传 `--client` 时默认生成 S1。原始 [Alpha 3 快照](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha3)当时仍默认生成林野 2.2。复现时建议明确指定以上样式。后续开发见[交接说明](../CONTRIBUTING.md)。
 
 可用[本次构建的 SHA-256 清单](carved-alpha3.sha256)核对生成的 ZIP。清单含 23 个文件名及其摘要，未收录四个外部底包。生成环境为 Python 3.12.16、Pillow 13.0.0、NumPy 2.3.5、zlib 1.4。压缩库版本或本机输入不同，摘要可能不同。只构建单包时，可在项目根目录用 PowerShell 核对其中一行。
 

@@ -33,13 +33,13 @@ def main():
     parser.add_argument(
         "--style",
         choices=("carved", "carved-local", "carved-stack", "carved-signals", "carved-extras", "grove", "grove-stack", "vanilla", "fusion", "addons", "studio"),
-        help="Carved 2.3 preview, Grove 2.2 (default), external stack or a legacy build",
+        help="Default: carved (Carved 2.3, S1). Use carved-local for S2 or grove for 2.2.",
     )
     parser.add_argument("--models-dir", type=Path, help="Read four verified local packs for a stack build")
     parser.add_argument("--out", type=Path, help="Output directory (default: dist)")
     args = parser.parse_args()
     if not args.style:
-        args.style = "studio" if args.stay_true or args.full_pbr or args.dual_signals else "grove"
+        args.style = "studio" if args.stay_true or args.full_pbr or args.dual_signals else "carved"
     if args.models_dir and args.style not in ("grove-stack", "carved-stack"):
         parser.error("--models-dir requires --style grove-stack or carved-stack")
     if args.full_pbr and args.style != "studio":

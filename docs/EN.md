@@ -4,6 +4,8 @@ Glade is an offline resource pack builder for Minecraft Java Edition 1.21.1.
 
 ## 2.3 Carved · Alpha 3
 
+The current development baseline on `main` is `2.3.0-alpha.3`. Run `python build.py --client inputs/1.21.1.jar` to build the public standalone pack **S1**. For the original [Alpha 3 snapshot](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha3), specify `--style carved` explicitly. Please branch from the latest `main` and open pull requests against `main`. See the [contributor guide](../CONTRIBUTING.md).
+
 Start with **S2** for an independent pack with locally computed surface maps. Run `python build.py --client inputs/1.21.1.jar --style carved-local --out dist/a3` and enable the resulting ZIP. The pack includes articulated doors, crystal tips, folded sugar cane leaves and growing crops. Geometry works with shaders off. A separate LabPBR shader can read the surface maps for wood, hardware, worn iron and armor.
 
 The [pack guide](SAMPLES.md) lists all four main builds and 19 optional packs. Pick one main build. Put add-ons above it, with P4 above P3 and P3 above P2. Choose at most one glass finish, one signal display and one ore treatment. Extra connections use Continuity. By default, only natural terrain and five types of like masonry have connection rules. Keep locally computed packs and third-party dependencies on your own machine.
@@ -22,7 +24,7 @@ Use `--style carved` for a single ZIP. The [Carved guide](CARVING.md) also cover
 
 ## 2.2 Grove
 
-`--style grove` is the default standalone edition. It adds physical plank joints, tiered flowers, wheat, foliage and solid inventory items. Install just its ZIP. Dynamic connections require a CTM implementation such as Continuity. Material maps require a compatible LabPBR renderer. No shaders ship with the pack.
+Use `--style grove` to build the 2.2 standalone edition. It adds physical plank joints, tiered flowers, wheat, foliage and solid inventory items. Install just its ZIP. Dynamic connections require a CTM implementation such as Continuity. Material maps require a compatible LabPBR renderer. No shaders ship with the pack.
 
 For original-style items use `--style grove-stack` above the four model packs listed in the [installation table](STACK.md). Only add `--models-dir inputs/stack` for a private build with locally derived maps. [Full build guide](GROVE.md) · [Version archive](https://github.com/miluu2333/Glade-MC/releases).
 

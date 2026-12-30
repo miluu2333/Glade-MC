@@ -32,7 +32,7 @@ python build.py --client inputs/1.21.1.jar --style carved-signals --out dist/alp
 python build.py --client inputs/1.21.1.jar --style carved-signals --dual-signals --out dist/alpha2
 ```
 
-默认构建仍为林野。复现 Alpha 1 请从 [snapshot/carved-alpha1](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha1) 单独取源码。
+Alpha 2 快照默认构建林野。复现 Alpha 1 请从 [snapshot/carved-alpha1](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha1) 单独取源码。
 
 ## 方块变化
 

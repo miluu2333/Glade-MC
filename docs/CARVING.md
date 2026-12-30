@@ -1,6 +1,6 @@
 # 2.3 雕刻 · Alpha 1
 
-这里保留 [Alpha 1 源码快照](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha1)对应的安装与测试记录。当前分支请看 [Alpha 2 工坊近景](CLOSEUPS.md)。
+这里保留 [Alpha 1 源码快照](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha1)对应的安装与测试记录。另见 [Alpha 2 工坊近景](CLOSEUPS.md)和[主线安装指南](SAMPLES.md)。
 
 [首页](../README.md) · [版本对照](GROVE.md) · [构建环境](BUILD.md) · [来源与许可](NOTICE.md)
 
@@ -39,7 +39,7 @@ python compat_plants.py inputs/Vervada-s-enhanced-plants.zip --client inputs/1.2
 python build.py --client inputs/1.21.1.jar --style carved-stack --models-dir inputs/carved-stack --out dist/carved
 ```
 
-构建器校验输入摘要。新旧版请用不同的输入目录和输出目录，避免混用适配文件。没有指定 `--style` 时仍构建 2.2 林野。
+构建器校验输入摘要。新旧版请用不同的输入目录和输出目录，避免混用适配文件。Alpha 1 快照未指定 `--style` 时默认构建 2.2 林野。
 
 ## 怎么看每一块颜色
 

@@ -4,9 +4,13 @@
 
 <p align="center">Minecraft Java 版 1.21.1<br>原版配色 · 立体模型 · 金属反射 · LabPBR 表面细节</p>
 
-<p align="center"><a href="docs/GROVE.md">林野安装指南</a>　·　<a href="docs/BUILD.md">从源码构建</a>　·　<a href="https://github.com/miluu2333/Glade-MC/releases">全部版本</a>　·　<a href="docs/EN.md">English</a></p>
+<p align="center"><a href="docs/SAMPLES.md">雕刻安装指南</a>　·　<a href="docs/BUILD.md">从源码构建</a>　·　<a href="CONTRIBUTING.md">接手开发</a>　·　<a href="https://github.com/miluu2333/Glade-MC/releases">历史发布</a>　·　<a href="docs/EN.md">English</a></p>
 
 ## 2.3 雕刻 · Alpha 3
+
+**当前开发主线为 `main`，版本为 `2.3.0-alpha.3`。** [验收快照](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha3)保留了这一版的原始源码。后续改进请从最新的 `main` 新建分支，向 `main` 提交 PR。
+
+在主线上运行 `python build.py --client inputs/1.21.1.jar` 默认生成 **S1 公开独立版**。旧版林野仍可用 `--style grove` 构建，见 [2.2 安装指南](docs/GROVE.md)。
 
 甘蔗的折叶从茎节长出，紫水晶沿着附着面长出主晶和侧晶。门扇开合时，窗孔侧壁和铰链一起转动。箱子的木壳与锁扣分开处理，铁傀儡身上的藤蔓、铸铁和裂纹各有自己的粗糙度。
 
