@@ -4,11 +4,19 @@
 
 <p align="center">Minecraft Java 版 1.21.1<br>原版配色 · 立体模型 · 金属反射 · LabPBR 表面细节</p>
 
-<p align="center"><a href="docs/STACK.md">2.1 本地组合</a>　·　<a href="docs/BUILD.md">从源码构建</a>　·　<a href="https://github.com/miluu2333/Glade-MC/releases/tag/v2.0.0">2.0 已发布版本</a>　·　<a href="docs/EN.md">English</a></p>
+<p align="center"><a href="docs/GROVE.md">林野安装指南</a>　·　<a href="docs/BUILD.md">从源码构建</a>　·　<a href="https://github.com/miluu2333/Glade-MC/releases">全部版本</a>　·　<a href="docs/EN.md">English</a></p>
 
-## 2.1 开发版 · 原色立体组合
+## 2.2 林野
 
-默认构建保留原版色图。Glade 提供木板与砖缝的起伏、金属反光、工坊细节和钢轨等模型。物品、建筑与植物分别复用 [MB-3D](https://modrinth.com/resourcepack/mb3d-items-pack/version/1.6.0)、[Classic 3D](https://modrinth.com/resourcepack/classic-3d/version/kxAXta7M)、[3D Default](https://modrinth.com/resourcepack/3d-default/version/ii4vkhQ0) 和 [Vervada](https://modrinth.com/resourcepack/3d-plants/version/pm2leIDD)。这些项目各自保留原有署名与许可。配套模型可能自带局部纹理。
+![秋桦、绒球葱与郁金香，草地过渡到木板小径](docs/grove-blooms.png)
+
+花丛有前后的层次，麦穗会随生长阶段变化。靠近木墙可以看见板缝凹进板面，木结仍留在表层。换个角度看，抛光金属、带釉陶瓦和风化铜的高光各不相同。
+
+第一次使用可选 **Grove 独立版**。习惯原色物品的玩家可选 **Grove Stack 组合版**，按[林野说明](docs/GROVE.md)安装四个配套模型包。上图为本地组合版的游戏实拍，启用了 Continuity 和单独安装的 Complementary Unbound。资源包本身不含光影。
+
+## [2.1 已发布版本](https://github.com/miluu2333/Glade-MC/releases/tag/v2.1.0) · 原色模型和独立绘制
+
+2.1 的本地原色组合保留原版色图。Glade 提供木板与砖缝的起伏、金属反光、工坊细节和钢轨等模型。物品、建筑与植物分别复用 [MB-3D](https://modrinth.com/resourcepack/mb3d-items-pack/version/1.6.0)、[Classic 3D](https://modrinth.com/resourcepack/classic-3d/version/kxAXta7M)、[3D Default](https://modrinth.com/resourcepack/3d-default/version/ii4vkhQ0) 和 [Vervada](https://modrinth.com/resourcepack/3d-plants/version/pm2leIDD)。这些项目各自保留原有署名与许可。配套模型可能自带局部纹理。
 
 实测 1,332 个非空物品，其中原本使用平面图标的 603 种均能解析到有厚度的模型。358 种沿用原版立体模型，63 种由游戏特殊渲染。详见[安装顺序、覆盖统计与测试边界](docs/STACK.md)。第三方包和本地生成的完整材质不会写进源码仓库。
 

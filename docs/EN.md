@@ -1,6 +1,12 @@
 # Glade · 林间微光
 
-Glade is an offline resource pack builder for Minecraft Java Edition 1.21.1. The 2.1 development build keeps the base colour textures and adds material maps and select block geometry. Other packs can supply their own textures. See the [tested stack](STACK.md) for links, licences and installation order.
+Glade is an offline resource pack builder for Minecraft Java Edition 1.21.1.
+
+## 2.2 Grove
+
+`--style grove` is the default standalone edition. It adds physical plank joints, tiered flowers, wheat, foliage and solid inventory items. Install just its ZIP. Dynamic connections require a CTM implementation such as Continuity. Material maps require a compatible LabPBR renderer. No shaders ship with the pack.
+
+For original-style items use `--style grove-stack` above the four model packs listed in the [installation table](STACK.md). Only add `--models-dir inputs/stack` for a private build with locally derived maps. [Full build guide](GROVE.md) · [Version archive](https://github.com/miluu2333/Glade-MC/releases).
 
 ## 2.1 local build
 
@@ -8,7 +14,7 @@ Supply the original game JAR and download the pinned packs from their authors. K
 
 ```sh
 python -m pip install -r requirements.txt
-python build.py --client inputs/1.21.1.jar
+python build.py --client inputs/1.21.1.jar --style vanilla
 python compat_mb3d.py "inputs/MB-3D Items Pack 1.6.0.zip"
 python compat_plants.py inputs/Vervada-s-enhanced-plants.zip --client inputs/1.21.1.jar
 ```
@@ -17,7 +23,7 @@ python compat_plants.py inputs/Vervada-s-enhanced-plants.zip --client inputs/1.2
 
 ![Crafting table, furnace and bookshelf in the development build](workbench.png)
 
-[Download the latest release](https://github.com/miluu2333/Glade-MC/releases/latest) · [中文](../README.md) · [Item coverage](coverage.json)
+[Download 2.0](https://github.com/miluu2333/Glade-MC/releases/tag/v2.0.0) · [中文](../README.md) · [Item coverage](coverage.json)
 
 ### Install
 

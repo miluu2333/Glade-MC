@@ -2,21 +2,32 @@
 
 [返回首页](../README.md) · [2.1 依赖和启用顺序](STACK.md) · [已发布的 2.0](https://github.com/miluu2333/Glade-MC/releases/tag/v2.0.0)
 
-## 2.1 开发版
+## 2.2 林野
+
+默认构建独立版。Python 3.11 或以上，建议使用 3.12。下载、验证、组合版的准备步骤和各类输出见[林野指南](GROVE.md)。
+
+```sh
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python build.py --client inputs/1.21.1.jar --style grove --out dist/grove
+python build.py --client inputs/1.21.1.jar --style grove-stack --out dist/grove
+```
+
+## 2.1 历史构建
 
 准备 Java 1.21.1 原始客户端。按[依赖表](STACK.md)下载指定版本，将构建需要读取的三个文件放在 `inputs/`。原版色图模式已包含本地材质贴图。适配器只在本机读取原始文件，写入 `dist/`，保留作者原包。
 
 ```sh
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
-python build.py --client inputs/1.21.1.jar
+python build.py --client inputs/1.21.1.jar --style vanilla
 python compat_mb3d.py "inputs/MB-3D Items Pack 1.6.0.zip"
 python compat_plants.py inputs/Vervada-s-enhanced-plants.zip --client inputs/1.21.1.jar
 ```
 
 | 参数 | 用途 |
 | --- | --- |
-| `--style vanilla`（默认） | 生成 Glade-MC-2.1.0-Vanilla-local.zip，保留原版色图 |
+| `--style vanilla` | 生成 Glade-MC-2.1.0-Vanilla-local.zip，保留原版色图 |
 | `--style addons` | 分别生成 Signals、Connections、Flow、Minerals，可按需单选 |
 | `--style fusion` | 另一种秋桦与麦田配色，替换 Vanilla，未纳入当前组合验收 |
 | `--style studio` | 独立重绘路线，另可搭配 `--stay-true` 或 `--full-pbr` |
