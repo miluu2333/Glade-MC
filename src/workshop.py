@@ -20,6 +20,7 @@ from karst import dripstone
 from sediment import topography
 from nursery import cultivate
 import patina
+import household
 from spires import bloom, sugar
 
 FIRES = tuple(k + "_" for k in OVENS) + ("stonecutter_",)
@@ -85,6 +86,8 @@ def layout_source(path):
 
 
 def material_label(path, default):
+    if material := household.stock(path):
+        return material
     if not path.startswith(base):
         return patina.label(path, default)
     key = path[len(base) : -4]
@@ -162,6 +165,8 @@ def mineral_mask(key, arr):
 
 def component_response(s, arr, m, v, height, power, R, G, B, A):
     """No repeated POM bevels on actual edge returns. Do not engrave glints."""
+    if material := household.stock(s):
+        return household.finish(material, s, arr, m, v, R, G, B, A)
     if not s.startswith(base):
         if "/entity/" in s or "/models/armor/" in s:
             distinct = patina.finish(s, arr, m, v, R, G, B, A)

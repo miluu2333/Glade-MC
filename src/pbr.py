@@ -170,9 +170,16 @@ def curve_plates(normals, mask, layer):
             face(x, 20, 4, 12, 23, 12)
 
 
+def carved_key(path):
+    """A dye prefix selects a shade, never a light source. Keep real light_00 etc."""
+    return re.sub(r"/light_(blue|gray)(?=_|\.)", r"/\1", path)
+
+
 def pbr(name, im, animated=False, *, natural=False, grove=False, carved=False):
     w, h = im.size
     s = name.lower()
+    if carved:
+        s = carved_key(s)
     c = group(s)
     smooth, f0, por, depth, power = param[c]
     sprite = "/item/" in s

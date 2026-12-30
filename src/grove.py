@@ -19,7 +19,7 @@ from gear import materials
 from handcraft import small_goods
 from inventory import illustrated
 from meadow import harvest, small_flowers
-from pbr import jsbytes, maps, png
+from pbr import carved_key, jsbytes, maps, png
 from profiles import rails
 from seasons import petals
 from surfaces import name_and_category, finish
@@ -347,11 +347,12 @@ def build(style, folder=None, *, carved=False, client_only=False):
             d.update(maps(key, im, desc, grove=True, carved=carved))
         counts[source] += 1
         groups[name] += 1
-        records[key] = [source, finish(*name_and_category(key))]
+        lookup = carved_key(key) if carved else key
+        records[key] = [source, finish(*name_and_category(lookup))]
         if carved:
             from workshop import material_label
 
-            records[key][1] = material_label(key, records[key][1])
+            records[key][1] = material_label(lookup, records[key][1])
     temp = path.with_suffix(".tmp")
     export_zip(temp, d)
     info = check(temp, True, profile=style, layers=layers)
