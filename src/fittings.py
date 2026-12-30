@@ -105,9 +105,9 @@ def lightning(d):
             (12.34, 15.19, 2.06, "#end"),
             (15.19, 16, 1.52, "#copper"),
         ):
-            pieces.append(
-                box([8 - r, y, 8 - r], [8 + r, Y, 8 + r], tex, uv=[3, 4, 8, 12])
-            )
+            # The idle cap occupies only the upper-left 4 x 4 texels.
+            uv = [0, 0, 4, 4] if tex == "#end" else [3, 4, 8, 12]
+            pieces.append(box([8 - r, y, 8 - r], [8 + r, Y, 8 + r], tex, uv=uv))
         block(
             d,
             key,
@@ -141,6 +141,61 @@ def panels(d):
             door(d, kind + "_trapdoor_" + side, kind, side, trap=True)
 
 
+def reveals(fields, clear):
+    """Join the two skins at real openings and at the shoulders of a recess.
+
+    A window that cuts across a stile must not leave a strip of timber hanging
+    in the air. Trace only changes in occupied depth, merging successive runs.
+    """
+    u = sorted(set(range(17)) | {k[i] for k in fields for i in (0, 2)})
+    v = sorted(set(range(17)) | {k[i] for k in fields for i in (1, 3)})
+
+    def depth(x, y):
+        if (int(x), int(y)) in clear:
+            return None
+        return next((p, q) for a, b, A, B, p, q in fields if a <= x < A and b <= y < B)
+
+    def sides(before, after):
+        if before == after:
+            return ()
+        if after is None or before is None:
+            return ((before is not None, *(before or after)),)
+        return tuple(
+            (positive, min(p, q), max(p, q))
+            for positive, p, q in (
+                (before[0] < after[0], before[0], after[0]),
+                (before[1] > after[1], before[1], after[1]),
+            )
+            if p != q
+        )
+
+    for axis, (parallel, span) in enumerate(((u, v), (v, u))):
+        for cut in parallel:
+            runs = {}
+            for j, begin in enumerate(span):
+                here = ()
+                if j + 1 < len(span):
+                    mid = (begin + span[j + 1]) / 2
+
+                    def lookup(t):
+                        if not 0 <= t < 16:
+                            return None
+                        return depth(mid, t) if axis else depth(t, mid)
+
+                    here = sides(lookup(cut - 0.001), lookup(cut + 0.001))
+                for band in tuple(runs):
+                    if band not in here:
+                        first = runs.pop(band)
+                        bounds = (
+                            (first, cut, begin, cut)
+                            if axis
+                            else (cut, first, cut, begin)
+                        )
+                        yield axis, *band, bounds
+                for band in here:
+                    runs.setdefault(band, begin)
+
+
 def door(d, key, kind, side, flip=False, trap=False):
     texture = kind + ("_trapdoor" if trap else "_door_" + side)
     edge = (
@@ -159,11 +214,11 @@ def door(d, key, kind, side, flip=False, trap=False):
         "hinge": "block/carving/hoop_iron",
         "latch": "block/carving/" + ("rim_iron" if kind in METALS else "burnished"),
     }
-    parts = []
+    parts, fields = [], []
 
     # Local panel coordinates are measured left-to-right, top-to-bottom and
     # through the thickness. The same stock can swing open without flipping its latch.
-    def rect(u, v, U, V, p, q, colour="panel"):
+    def rect(u, v, U, V, p, q, colour="panel", normal=None):
         left, right = (16 - U, 16 - u) if flip else (u, U)
         face = [u, v, U, V]
         back = [U, v, u, V]
@@ -180,16 +235,17 @@ def door(d, key, kind, side, flip=False, trap=False):
             lo, hi = [left, h + p, v], [right, h + q, V]
             pair = ("up", "down")
             back = [face[0], V, face[2], v]
+        if normal:
+            uv = [1, 0, 1 + q - p, max(U - u, V - v)]
+            if normal in ("up", "down") and not trap:
+                uv = [0, 1, U - u, 1 + q - p]
+            parts.append(box(lo, hi, "#cut", [normal], uv))
+            return
         if colour != "panel":
             parts.append(box(lo, hi, "#" + colour, uv=UV))
             return
-        names = {
-            f: ("#panel" if f in pair else "#cut")
-            for f in ("up", "down", "north", "south", "east", "west")
-        }
-        uv = {f: [1, 1, 4, 12] for f in names}
-        uv[pair[0]], uv[pair[1]] = face, back
-        parts.append(box(lo, hi, names, uv=uv))
+        fields.append((u, v, U, V, p, q))
+        parts.append(box(lo, hi, "#panel", pair, {pair[0]: face, pair[1]: back}))
 
     # A closed perimeter, with an unbroken mortise across the two halves.
     rail = 2 if kind in ("bamboo", "cherry", "acacia") else 2.5
@@ -219,28 +275,17 @@ def door(d, key, kind, side, flip=False, trap=False):
     clear = {
         (x, y) for x in range(16) for y in range(16) if source.getpixel((x, y))[3] < 128
     }
-    if clear:
-        for axis in (0, 1):
-            for sign in (-1, 1):
-                for cut in range(1, 16):
-
-                    def valid(cell):
-                        pt = (cut, cell) if axis == 0 else (cell, cut)
-                        prev = (cut - 1, cell) if axis == 0 else (cell, cut - 1)
-                        return (pt in clear) != (prev in clear) and (pt in clear) == (
-                            sign < 0
-                        )
-
-                    begin = None
-                    for j in range(17):
-                        if j < 16 and valid(j):
-                            if begin is None:
-                                begin = j
-                        elif begin is not None:
-                            a, b = sorted([cut, cut + 0.075 * sign])
-                            bounds = (a, begin, b, j) if axis == 0 else (begin, a, j, b)
-                            rect(*bounds, 0.32, 2.68, "cut")
-                            begin = None
+    if not trap:
+        directions = (
+            ("south", "north") if flip else ("north", "south"),
+            ("up", "down"),
+        )
+    elif side == "open":
+        directions = (("east", "west"), ("up", "down"))
+    else:
+        directions = (("west", "east"), ("north", "south"))
+    for axis, positive, p, q, bounds in reveals(fields, clear):
+        rect(*bounds, p, q, normal=directions[axis][positive])
     if trap:
         for u in (1.48, 11.72):
             rect(u, 14.08, u + 2.8, 15.18, -0.16, 0, "hinge")

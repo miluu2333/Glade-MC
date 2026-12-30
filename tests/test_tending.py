@@ -11,7 +11,7 @@ from PIL import Image
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from fittings import fittings, panels, FRAMES
+from fittings import fittings, panels, FRAMES, reveals
 from nursery import cultivate, ROOTS, MUSHROOMS
 from local import a, base
 from models import entry
@@ -151,7 +151,7 @@ class FieldTests(unittest.TestCase):
                     plates = [
                         e
                         for e in model["elements"]
-                        if e["faces"]["east"]["texture"] == "#latch"
+                        if e["faces"].get("east", {}).get("texture") == "#latch"
                     ]
                     self.assertEqual(len(plates), 2)
                     starts.append(plates[0]["from"][2] + plates[0]["to"][2])
@@ -163,7 +163,40 @@ class FieldTests(unittest.TestCase):
                     for e in model["elements"]
                     if all(f["texture"] == "#cut" for f in e["faces"].values())
                 ]
-                self.assertEqual(len(edges), 4)
+                self.assertTrue(all(len(e["faces"]) == 1 for e in edges))
+                window = [
+                    e
+                    for e in edges
+                    if any(a == b and a in (5, 11) for a, b in zip(e["from"], e["to"]))
+                ]
+                self.assertEqual(len(window), 4)
+                self.assertEqual(
+                    {next(iter(e["faces"])) for e in window},
+                    {"west", "east", "up", "down"}
+                    if pos == "open"
+                    else {"west", "east", "north", "south"},
+                )
+
+    def test_no_floating_returns_where_an_opening_crosses_a_rail(self):
+        fields = [(0, 0, 3, 16, 0, 3), (3, 0, 16, 16, 0.4, 2.6)]
+        hole = {(x, y) for x in range(2, 6) for y in range(5, 11)}
+        sections = list(reveals(fields, hole))
+        shoulder = [e[-1] for e in sections if e[0] == 0 and e[-1][0] == 3]
+        self.assertEqual(len(shoulder), 4)
+        self.assertTrue(all(v[3] <= 5 or v[1] >= 11 for v in shoulder))
+        self.assertIn((0, True, 0, 3, (2, 5, 2, 11)), sections)
+        self.assertIn((0, False, 0.4, 2.6, (6, 5, 6, 11)), sections)
+
+    def test_rod_cap_samples_only_the_painted_square(self):
+        for suffix in ("", "_on"):
+            rod = self.model("block/lightning_rod" + suffix)
+            caps = [
+                f["uv"]
+                for part in rod["elements"]
+                for f in part["faces"].values()
+                if f["texture"] == "#end"
+            ]
+            self.assertEqual(caps, [[0, 0, 4, 4]] * 6)
 
 
 if __name__ == "__main__":
