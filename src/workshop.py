@@ -19,6 +19,7 @@ from glassware import glassware
 from karst import dripstone
 from sediment import topography
 from nursery import cultivate
+import patina
 
 FIRES = tuple(k + "_" for k in OVENS) + ("stonecutter_",)
 
@@ -82,8 +83,18 @@ def layout_source(path):
 
 def material_label(path, default):
     if not path.startswith(base):
-        return default
+        return patina.label(path, default)
     key = path[len(base) : -4]
+    if key.startswith("lightning_rod"):
+        return "copper tip" if key == "lightning_rod" else "charged copper tip"
+    if key.startswith("tending/"):
+        if key.endswith("lantern_glass"):
+            return "lit glass"
+        if key == "tending/lantern_berry":
+            return "luminous fruit"
+        if key.endswith("_skin") or key.endswith("sweet_berry"):
+            return "fruit skin"
+        return "vegetation"
     if key.startswith(STOCK_PATH):
         name = key[len(STOCK_PATH) :]
         return "paper" if name in ATLAS else STOCK[name][1]
@@ -147,8 +158,18 @@ def mineral_mask(key, arr):
 def component_response(s, arr, m, v, height, power, R, G, B, A):
     """No repeated POM bevels on actual edge returns. Do not engrave glints."""
     if not s.startswith(base):
+        if "/entity/" in s or "/models/armor/" in s:
+            distinct = patina.finish(s, arr, m, v, R, G, B, A)
+            if distinct is not None:
+                return distinct
         return topography(s, height, power, R)
     key = s[len(base) : -4]
+    if key in ("lightning_rod", "lightning_rod_on"):
+        R[:] = 163 + np.clip(v, -1, 1) * 4
+        G.fill(234)
+        B.fill(0)
+        A.fill(125 if key == "lightning_rod_on" else 255)
+        return 247 + np.clip(v, -1, 1) * 1.8, 0.16
     if key.startswith("tending/"):
         pixel = np.clip(v, -1, 1)
         fruit = key.endswith("_skin") or key.endswith(("sweet_berry", "lantern_berry"))

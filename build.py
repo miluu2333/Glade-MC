@@ -32,7 +32,7 @@ def main():
     )
     parser.add_argument(
         "--style",
-        choices=("carved", "carved-stack", "carved-signals", "carved-extras", "grove", "grove-stack", "vanilla", "fusion", "addons", "studio"),
+        choices=("carved", "carved-local", "carved-stack", "carved-signals", "carved-extras", "grove", "grove-stack", "vanilla", "fusion", "addons", "studio"),
         help="Carved 2.3 preview, Grove 2.2 (default), external stack or a legacy build",
     )
     parser.add_argument("--models-dir", type=Path, help="Read four verified local packs for a stack build")
@@ -59,10 +59,15 @@ def main():
 
             build_options()
             return
-        if args.style in ("grove", "grove-stack", "carved", "carved-stack"):
+        if args.style in ("grove", "grove-stack", "carved", "carved-local", "carved-stack"):
             from grove import build
 
-            build(args.style.replace("carved", "grove"), args.models_dir, carved=args.style.startswith("carved"))
+            build(
+                args.style.removesuffix("-local").replace("carved", "grove"),
+                args.models_dir,
+                carved=args.style.startswith("carved"),
+                client_only=args.style=="carved-local",
+            )
             return
         if args.style != "studio":
             from profiles import build_profile

@@ -19,7 +19,7 @@ from gear import materials
 from handcraft import small_goods
 from inventory import illustrated
 from meadow import harvest, small_flowers
-from pbr import jsbytes, maps
+from pbr import jsbytes, maps, png
 from profiles import rails
 from seasons import petals
 from surfaces import name_and_category, finish
@@ -111,6 +111,16 @@ def descriptor(style, private, *, carved=False):
             ],
         }
     }
+    if carved:
+        desc["pack"]["description"] = [
+            "",
+            {
+                "text": title.replace("本地材质", "本机增强"),
+                "color": "gold",
+                "bold": True,
+            },
+            {"text": "\n2.3 A3 · Java 1.21.1 · 优先级 0", "color": "aqua"},
+        ]
     if style == "grove-stack":
         desc["filter"] = {
             "block": [
@@ -275,10 +285,12 @@ def material_input(key, data, layers, private, *, carved=False):
     return im, json.loads(src.get(key + ".mcmeta", b"{}").decode("utf-8-sig")), source
 
 
-def build(style, folder=None, *, carved=False):
+def build(style, folder=None, *, carved=False, client_only=False):
+    if client_only and (folder or not carved or style != "grove"):
+        raise ValueError("Client-only maps require the standalone Carved build")
     stack = CARVED_STACK if carved else STACK
     layers = read_bases(folder, stack=stack) if folder else {}
-    private = bool(layers)
+    private = bool(layers) or client_only
     suffix = ("-Stack" if style == "grove-stack" else "") + (
         "-local" if private else ""
     )
@@ -289,6 +301,11 @@ def build(style, folder=None, *, carved=False):
     d, states, count = generated(style, ledger=ledger)
     d["pack.mcmeta"] = descriptor(style, private, carved=carved)
     d["pack.png"] = cover()
+    if carved:
+        from options23 import badge
+
+        code = ("C" if style == "grove-stack" else "S") + ("2" if private else "1")
+        d["pack.png"] = png(badge("core", code, 0))
     d["license.txt"] = (local.ROOT / "LICENSE").read_bytes()
     d["credits.txt"] = (
         f"Glade {edition} {version} / miluu2333\nhttps://github.com/miluu2333/Glade-MC\n"
@@ -349,11 +366,15 @@ def build(style, folder=None, *, carved=False):
     temp.replace(path)
     report = dict(
         version=version,
-        style=style.replace("grove", "carved") if carved else style,
+        style="carved-local"
+        if client_only
+        else style.replace("grove", "carved")
+        if carved
+        else style,
         sha256=digest(path),
         bytes=path.stat().st_size,
         private=private,
-        inputs=stack if private else {},
+        inputs=stack if layers else {},
         maps=dict(counts),
         categories=dict(groups),
         checks=info,

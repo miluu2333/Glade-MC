@@ -106,11 +106,27 @@ def check(path, full=False, *, profile="studio", layers=None):
                 specs = group
             else:
                 require(specs == group, "Unpaired material maps")
+        trim_sources = {}
+        if full and profile == "extensions" and any(
+            p.startswith(local.ts + "trims/models/armor/") for p in specs
+        ):
+            from inlay import inventory
+
+            trim_sources = inventory()
+            require(set(trim_sources) == specs, "Incomplete or unregistered trim sprite")
+            require(not any(n.startswith(local.ts) and not n.endswith(("_s.png", "_n.png"))
+                            for n in names), "Trim colour override")
         for prefix in sorted(specs):
             source = prefix + ".png"
             normal = prefix + "_n.png"
             spec = prefix + "_s.png"
-            if source in names:
+            if prefix in trim_sources:
+                origin, _ = trim_sources[prefix]
+                require(origin in local.paths, origin)
+                with Image.open(io.BytesIO(local.src(origin))) as im:
+                    size = im.size
+                desc = {}
+            elif source in names:
                 size = dimensions[source]
                 desc = json.loads(z.read(source + ".mcmeta")) if source + ".mcmeta" in names else {}
             elif source in layers:

@@ -19,6 +19,7 @@ from fittings import panels
 from flow import flow
 from glazing import glass, grates, lamps, panes
 from grove import CARVED_VERSION, digest
+from inlay import trims
 from kiln import kiln
 from orchard import red_birch, senescence, side_grass, sparse
 from outcrops import ORES
@@ -139,6 +140,7 @@ OPTIONS = (
     ),
     Option("Pane", "PN", "玻璃板 · 斜切弯角", panes, "pane"),
     Option("Joinery", "DO", "组合版 · 榫接门窗", panels, "doors"),
+    Option("Inlay-local", "IN", "穿戴纹饰 · 镶嵌微光", trims, "inlay", 2, False, True),
     Option("Kiln-local", "KL", "红色下界砖 · 窑釉", kiln, "kiln", 2, False, True),
     Option("Grates", "CU", "铜格栅 · 同氧化等级", grates, "grate", 2, True),
     Option("Lamps", "ON", "红石灯 · 仅接亮灯", lamps, "lights", 2, True),
@@ -153,9 +155,11 @@ OPTIONS = (
 )
 
 ACCENT = {
+    "core": "efca80",
     "glass": "77d7e4",
     "pane": "8ed9cb",
     "doors": "dfb37b",
+    "inlay": "ab99e5",
     "kiln": "e67662",
     "grate": "c58b5e",
     "lights": "ffc279",
