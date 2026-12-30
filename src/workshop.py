@@ -130,6 +130,20 @@ def material_label(path, default):
     return default
 
 
+def mineral_mask(key, arr):
+    """Locate the mineral before surface shading. Host rock never lights up."""
+    rgb = np.asarray(arr[..., :3], dtype=np.float32)
+    r, g = rgb[..., 0], rgb[..., 1]
+    kind = ORES[key]
+    if kind == "coal":
+        return rgb.mean(axis=-1) < (46 if key.startswith("deepslate") else 84)
+    if kind == "nether_gold":
+        return (g > 78) & (r > 125)
+    if kind == "nether_quartz":
+        return (g > 83) & (r > 105)
+    return np.ptp(rgb, axis=-1) > 22
+
+
 def component_response(s, arr, m, v, height, power, R, G, B, A):
     """No repeated POM bevels on actual edge returns. Do not engrave glints."""
     if not s.startswith(base):
@@ -181,17 +195,9 @@ def component_response(s, arr, m, v, height, power, R, G, B, A):
     if key in ORES:
         # Broken coal is dark and glossy even though its host is rough grey.
         # Test pigment rather than smoothness to keep very dull ore distinct.
-        r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
+        r, g = arr[..., 0], arr[..., 1]
         kind = ORES[key]
-        chroma = np.ptp(arr[..., :3], axis=-1)
-        if kind == "coal":
-            ore = (r + g + b) / 3 < (46 if key.startswith("deepslate") else 84)
-        elif kind == "nether_gold":
-            ore = (g > 78) & (r > 125)
-        elif kind == "nether_quartz":
-            ore = (g > 83) & (r > 105)
-        else:
-            ore = chroma > 22
+        ore = mineral_mask(key, arr)
         paint("stone")
         paint(
             "polished" if kind == "nether_quartz" else kind.removeprefix("nether_"), ore

@@ -71,10 +71,10 @@ def leaf_colours(tree):
     return [(*bytes.fromhex(c), 255) for c in choices]
 
 
-def autumn_core(seed_index):
+def autumn_core(seed_index, *, palette=None):
     """An autumn birch with light on the leaf tips, shaded cavities and pinholes."""
     rng = random.Random(seed(f"birch{seed_index}"))
-    palette = leaf_colours("birch")
+    palette = palette or leaf_colours("birch")
     im = Image.new("RGBA", (16, 16))
     for _ in range(37):
         x, y = rng.randrange(16), rng.randrange(16)
@@ -91,11 +91,11 @@ def autumn_core(seed_index):
     return im
 
 
-def spray(tree, variant):
+def spray(tree, variant, *, palette=None):
     # A 32-pixel plane stretches across almost two blocks. Keep its pixel pitch
     # similar to the original leaf cube; avoid a flat halo of giant leaf pixels.
     rng = random.Random(seed(f"{tree}/outer/{variant}"))
-    pal = leaf_colours(tree)
+    pal = palette or leaf_colours(tree)
     im = Image.new("RGBA", (32, 32))
     draw = ImageDraw.Draw(im)
     droop = tree in ("spruce", "mangrove")

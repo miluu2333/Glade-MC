@@ -55,7 +55,7 @@ def rails(d):
 
 def signals(d, dual, *, carved=False):
     redwire(d, dual)
-    circuits(d)
+    circuits(d, carved=carved)
     gauges(d, carved=carved)
     helpers = {}
     grain(helpers)
@@ -119,11 +119,15 @@ def package(style, dual=False, *, carved=False):
     path = local.work / f"Glade-MC-{version}-{suffix}.zip"
     meta = manifest(False, natural)
     if carved:
-        title += " · 放在雕刻版上方"
-        meta["pack"]["description"][1]["text"] = "林间微光 " + version
+        meta["pack"]["description"][1]["text"] = "红石与音符 · " + ("双向" if dual else "单向") + "  2.3 A3"
+        title = "优先级 3 · 二选一 · 放在雕刻版上方"
     meta["pack"]["description"][-1]["text"] = "\n" + title
     d["pack.mcmeta"] = jsbytes(meta)
     d["pack.png"] = cover()
+    if carved:
+        from options23 import badge
+
+        d["pack.png"] = png(badge("signal", "R2" if dual else "R1", 3))
     d["license.txt"] = (local.ROOT / "LICENSE").read_bytes()
     d["credits.txt"] = (
         f"Glade {version} / {title}\nhttps://github.com/miluu2333/Glade-MC\n"
@@ -155,6 +159,8 @@ def package(style, dual=False, *, carved=False):
     temp = path.with_suffix(".tmp")
     export_zip(temp, d)
     info = check(temp, natural, profile=style)
+    if carved and path.exists() and hashlib.sha256(path.read_bytes()).digest() != hashlib.sha256(temp.read_bytes()).digest():
+        raise ValueError("Select a fresh --out to preserve " + str(path))
     temp.replace(path)
     report = {
         "version": version,

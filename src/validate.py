@@ -181,9 +181,14 @@ def check(path, full=False, *, profile="studio", layers=None):
                     require(parts, "Missing geometry for "+key)
             else:
                 require(not sprites & names, "Base inventory replacement in the stack")
-        elif profile not in ("signals", "minerals", "connections", "flow"):
+        elif profile not in ("signals", "minerals", "connections", "flow", "extensions"):
             raise ValueError("Unknown validation profile")
         available = local.paths | names
+        if profile == "extensions":
+            # View a dependent layer exactly as the client would, above the
+            # generated foundation. Its own files always win.
+            available |= set(layers)
+            d = {k: v for k, v in layers.items() if k.endswith(".json")} | d
         todo = {"item/" + i for i in meta()} | {
             p[len(local.a + "models/") : -5] for p in d if p.startswith(local.a + "models/")
         }

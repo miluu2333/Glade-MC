@@ -100,7 +100,7 @@ def note_faces(d):
     d[a + "blockstates/note_block.json"] = jsbytes({"multipart": rules})
 
 
-def circuits(d):
+def circuits(d, *, carved=False):
     lamps(d)
     for on in (False, True):
         suffix = "_on" if on else ""
@@ -111,7 +111,12 @@ def circuits(d):
         for subtract in (False, True):
             name = "comparator" + suffix + ("_subtract" if subtract else "")
             component(d, name, on, subtract=subtract)
-    note_faces(d)
+    if carved:
+        from tuning import tuning
+
+        tuning(d)
+    else:
+        note_faces(d)
 
 
 def gauges(d, *, carved=False):
