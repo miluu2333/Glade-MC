@@ -22,11 +22,11 @@ SOIL = (
     "rooted_dirt",
     "coarse_dirt",
     "dirt",
-    "mud",
     "gravel",
     "sand",
     "red_sand",
     "clay",
+    "mud",
 )
 ROCK = (
     "stone",
@@ -217,9 +217,14 @@ def natural_contacts(d, shapes=None):
             i + 1,
         )
     for i, key in enumerate(SOIL):
+        if key == "mud":
+            # In 1.21.1 mud accepts neighbouring overlays, but Continuity's
+            # standard overlay never emits one from this donor. Let gravel,
+            # sand, clay and the exposed rock edge meet the mud instead.
+            continue
         contact(key, SOIL[i + 1 :] + ROCK, "soil", "all", 7)
     for i, key in enumerate(ROCK):
-        contact(key, ROCK[i + 1 :], "stone", "all", 9)
+        contact(key, ROCK[i + 1 :] + ("mud",), "stone", "all", 9)
     for key in UNDERGROUND[:2]:
         contact(key, ("netherrack", "blackstone", "basalt"), "grass", "top", 5)
     contact(
@@ -234,7 +239,7 @@ def natural_contacts(d, shapes=None):
         notes[name].add("matching mortar")
     return {
         n: {
-            "shape": form,
+            "shape": "entity" if n in ("item_frame", "glow_item_frame") else form,
             "features": sorted(notes[n]) or ["native boundary"],
             "transition": "terrain"
             if n in TERRAIN

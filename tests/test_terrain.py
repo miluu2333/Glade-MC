@@ -51,6 +51,10 @@ class TransitionTests(unittest.TestCase):
                 for token in set(files) - {"<skip>"}:
                     data = self.d[k.rsplit("/", 1)[0] + "/" + token + ".png"]
                     self.assertEqual(Image.open(io.BytesIO(data)).size, (16, 16))
+            if rules["method"] == "overlay":
+                self.assertNotEqual(rules["connectBlocks"], "mud")
+                if rules["connectBlocks"] in {"sand", "stone", "red_sandstone", "clay"}:
+                    self.assertIn("mud", rules["matchBlocks"].split())
         self.assertEqual(used, TERRAIN | set(BRICKS))
         for block in self.forbidden:
             self.assertEqual(self.states[block]["transition"], "none")

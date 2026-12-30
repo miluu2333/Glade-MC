@@ -35,6 +35,10 @@ STACK = {
     "3D Default 1.16.0": "bba6f1e688710540e912db13293f49ad23fcc2fd9d1e9f927bb3d9857dbfd047",
     "Vervada 1.0.1 Glade local": "5c121f854c7a9d0358c48cdfdedea11323296bf6923e1256c3bb384353318945",
 }
+CARVED_STACK = {k: v for k, v in STACK.items() if not k.startswith("Vervada ")}
+CARVED_STACK["Vervada 1.0.1 Glade Carved plants only"] = (
+    "491d9cfe6b4a3f0c049a5b8c6dbf89be38de01ae32bff779d3efd5c38f2bee80"
+)
 
 
 def digest(path):
@@ -49,16 +53,19 @@ def active(formats):
     return formats[0] <= 34 <= formats[1]
 
 
-def read_bases(folder):
+def read_bases(folder, *, stack=STACK):
     found = {
         digest(path): path
         for path in Path(folder).glob("*.zip")
         if path.stat().st_size < 16_000_000
     }
     layers = {}
-    for label, expected in STACK.items():
+    for label, expected in stack.items():
         if expected not in found:
-            raise ValueError(f"{label} missing in {folder}. See docs/GROVE.md")
+            helpfile = (
+                "CARVING.md (--plants-only)" if stack is CARVED_STACK else "GROVE.md"
+            )
+            raise ValueError(f"{label} missing in {folder}. See docs/" + helpfile)
         with zipfile.ZipFile(found[expected]) as z:
             mc = json.loads(z.read("pack.mcmeta").decode("utf-8-sig"))
             folders = [""] + [
@@ -265,7 +272,8 @@ def material_input(key, data, layers, private, *, carved=False):
 
 
 def build(style, folder=None, *, carved=False):
-    layers = read_bases(folder) if folder else {}
+    stack = CARVED_STACK if carved else STACK
+    layers = read_bases(folder, stack=stack) if folder else {}
     private = bool(layers)
     suffix = ("-Stack" if style == "grove-stack" else "") + (
         "-local" if private else ""
@@ -284,7 +292,11 @@ def build(style, folder=None, *, carved=False):
         "Resource pack for Java 1.21.1. Connected surfaces use the Continuity/OptiFine CTM format.\n"
         "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.\n"
         + (
-            "Stack build. Install compatible packs separately. See docs/GROVE.md.\n"
+            (
+                "Stack build. Use the separate plants-only adapter. See docs/CARVING.md.\n"
+                if carved
+                else "Stack build. Install compatible packs separately. See docs/GROVE.md.\n"
+            )
             if style == "grove-stack"
             else ""
         )
@@ -335,7 +347,7 @@ def build(style, folder=None, *, carved=False):
         sha256=digest(path),
         bytes=path.stat().st_size,
         private=private,
-        inputs=STACK if private else {},
+        inputs=stack if private else {},
         maps=dict(counts),
         categories=dict(groups),
         checks=info,

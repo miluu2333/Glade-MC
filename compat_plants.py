@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 URL = "https://modrinth.com/resourcepack/3d-plants/version/pm2leIDD"
 EXPECTED = "d8fbba4968caaae434d18976e0ea4a20e9f6d2e8a8d598a3fc68221e4a7d88c8"
 TARGET = "Vervada-1.0.1-Glade-local.zip"
+SCOPED_TARGET = "Vervada-1.0.1-Glade-Carved-local.zip"
 NOTICE = f"""Vervada's enhanced plants 1.0.1 by Valdr687 / Vervada
 {URL}
 https://github.com/Valdr687/Vervada-s-enhanced-plants
@@ -121,7 +122,34 @@ def blossom():
     }
 
 
-def build(source, out):
+def plants_only(data):
+    """Keep fixed biome plants. Remove exactly the three terrain donors and their tiles.
+
+    Continuity scans the individual packs, including entries hidden by a
+    higher pack's normal resource filter.
+    """
+    folder = "assets/minecraft/optifine/ctm/overlays/"
+    legacy = {p for p in data if p.startswith(folder)}
+    rules = {p[len(folder) :] for p in legacy if p.endswith(".properties")}
+    if rules != {
+        "dirt/dirt.properties",
+        "grass_block/grassoverlay.properties",
+        "coarse_dirt/coarse_dirt.properties",
+    }:
+        raise ValueError("Unexpected terrain rules in plant source")
+    for path in legacy:
+        del data[path]
+    data["Glade-credits.txt"] += (
+        b"Carved variant: omit three terrain overlays and their own tiles.\n"
+    )
+    meta = json.loads(data["pack.mcmeta"])
+    meta["pack"]["description"] = (
+        "Vervada 1.0.1 · Valdr687\n§3Glade 2.3 植物专用版 · 置于 3D Default 上方"
+    )
+    data["pack.mcmeta"] = json.dumps(meta, ensure_ascii=False).encode("utf8")
+
+
+def build(source, out, *, scoped=False):
     import local
     from assemble import export_zip
     from models import entry, pose
@@ -149,9 +177,11 @@ def build(source, out):
         if not obj["elements"]:
             raise ValueError("No geometry for " + name)
         data[key] = jsbytes(obj)
+    if scoped:
+        plants_only(data)
     payload = io.BytesIO()
     export_zip(payload, data)
-    dest = out / TARGET
+    dest = out / (SCOPED_TARGET if scoped else TARGET)
     if dest.exists() and dest.read_bytes() != payload.getvalue():
         raise ValueError(f"Choose another --out to preserve {dest}")
     dest.write_bytes(payload.getvalue())
@@ -169,11 +199,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("--client", type=Path, required=True)
+    parser.add_argument(
+        "--plants-only",
+        action="store_true",
+        help="Build the 2.3 Carved plant layer without terrain overlays",
+    )
     parser.add_argument("--out", type=Path, default=Path("dist"))
     args = parser.parse_args()
     try:
         local.configure(args.client, out_dir=args.out)
-        build(args.source.read_bytes(), local.work)
+        build(args.source.read_bytes(), local.work, scoped=args.plants_only)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     finally:

@@ -8,12 +8,29 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from compat_plants import RELIEF, blossom, clean, relief
+from compat_plants import RELIEF, blossom, clean, plants_only, relief
 from garden import crystals
 from models import entry
 
 
 class PlantAdapterTests(unittest.TestCase):
+    def test_only_carved_omits_legacy_terrain(self):
+        prefix = "assets/minecraft/optifine/ctm/"
+        data = {
+            "pack.mcmeta": b'{"pack":{"pack_format":34}}',
+            "Glade-credits.txt": b"Author\n",
+            prefix + "cattails/0.properties": b"method=fixed\n",
+        }
+        with self.assertRaises(ValueError):
+            plants_only(data)
+        for key in ("dirt/dirt", "coarse_dirt/coarse_dirt", "grass_block/grassoverlay"):
+            data[prefix + "overlays/" + key + ".properties"] = b"method=overlay\n"
+            data[prefix + "overlays/" + key.rsplit("/", 1)[0] + "/4.png"] = b"test"
+        plants_only(data)
+        self.assertIn(prefix + "cattails/0.properties", data)
+        self.assertFalse(any("/overlays/" in k for k in data))
+        self.assertTrue(data["Glade-credits.txt"].startswith(b"Author\n"))
+
     def test_source_is_pinned(self):
         with self.assertRaises(ValueError):
             clean(b"unsupported pack")
