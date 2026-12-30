@@ -114,7 +114,7 @@ def circuits(d):
     note_faces(d)
 
 
-def gauges(d):
+def gauges(d, *, carved=False):
     """Level and power indicators from real blockstate properties, with vanilla base models."""
     from blocks import HORIZ, pos
 
@@ -127,6 +127,9 @@ def gauges(d):
         ("lava_cauldron", None, 1),
     ):
         liquid = "cauldron" in name
+        if liquid and carved:
+            # The cast kettles in Carved have working sight glasses of their own.
+            continue
         rules = []
 
         def apply(key, value=None):
@@ -169,6 +172,31 @@ def gauges(d):
                 half = 3.25
             faces = []
             for f in HORIZ:
+                if carved:
+                    # The raised central ring on a 3-D target can stand nearly
+                    # half a texel proud. Give the readout an actual edge and
+                    # cull it with its support face, including the returns.
+                    front = -0.58 if name == "target" else -0.19
+                    height = half if name == "target" else 4
+                    p = pos(f, 8 - half, 8 - height, front)
+                    q = pos(f, 8 + half, 8 + height, 0)
+                    horizontal = (
+                        ("north", "south")
+                        if f in ("east", "west")
+                        else ("east", "west")
+                    )
+                    sides = ("up", "down", *horizontal)
+                    plate = box(
+                        [min(x, y) for x, y in zip(p, q)],
+                        [max(x, y) for x, y in zip(p, q)],
+                        "#meter",
+                        [f, *sides],
+                        {f: [0, 0, 16, 16], **{side: [0, 0, 16, 1] for side in sides}},
+                    )
+                    for face in plate["faces"].values():
+                        face["cullface"] = f
+                    faces.append(plate)
+                    continue
                 p = pos(f, 8 - half, 4, -0.055)
                 q = pos(f, 8 + half, 12, -0.055)
                 faces.append(

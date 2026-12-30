@@ -53,10 +53,10 @@ def rails(d):
         d[key] = jsbytes(obj)
 
 
-def signals(d, dual):
+def signals(d, dual, *, carved=False):
     redwire(d, dual)
     circuits(d)
-    gauges(d)
+    gauges(d, carved=carved)
     helpers = {}
     grain(helpers)
     for suffix in ("iron_rim", "oak_wood", "redstone_pin"):
@@ -80,7 +80,14 @@ def deposit_light(d):
         d[key] = png(im)
 
 
-def package(style, dual=False):
+def package(style, dual=False, *, carved=False):
+    version = VERSION
+    if carved:
+        from grove import CARVED_VERSION
+
+        if style != "signals":
+            raise ValueError("Only the signal readout has a Carved-specific overlay")
+        version = CARVED_VERSION
     d = {}
     natural = style in ("vanilla", "fusion")
     title = {
@@ -99,7 +106,7 @@ def package(style, dual=False):
             seasons(d, False)
             d.pop(entry("item/birch_leaves"))
     elif style == "signals":
-        signals(d, dual)
+        signals(d, dual, carved=carved)
     elif style == "minerals":
         minerals(d)
     elif style == "flow":
@@ -109,14 +116,17 @@ def package(style, dual=False):
 
         connections(d)
     suffix = style.capitalize() + ("-local" if natural else "") + ("-dual" if dual else "")
-    path = local.work / f"Glade-MC-{VERSION}-{suffix}.zip"
+    path = local.work / f"Glade-MC-{version}-{suffix}.zip"
     meta = manifest(False, natural)
+    if carved:
+        title += " · 放在雕刻版上方"
+        meta["pack"]["description"][1]["text"] = "林间微光 " + version
     meta["pack"]["description"][-1]["text"] = "\n" + title
     d["pack.mcmeta"] = jsbytes(meta)
     d["pack.png"] = cover()
     d["license.txt"] = (local.ROOT / "LICENSE").read_bytes()
     d["credits.txt"] = (
-        f"Glade {VERSION} / {title}\nhttps://github.com/miluu2333/Glade-MC\n"
+        f"Glade {version} / {title}\nhttps://github.com/miluu2333/Glade-MC\n"
         "Original code and artwork by miluu2333, MIT. External works retain their own rights.\n"
         "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.\n"
         + (
@@ -147,8 +157,8 @@ def package(style, dual=False):
     info = check(temp, natural, profile=style)
     temp.replace(path)
     report = {
-        "version": VERSION,
-        "style": style,
+        "version": version,
+        "style": "carved-signals" if carved else style,
         "checks": info,
         "maps": dict(counts),
         "animated": dict(anim),
@@ -164,7 +174,9 @@ def package(style, dual=False):
 
 
 def build_profile(style, dual=False):
-    if style == "addons":
+    if style == "carved-signals":
+        package("signals", dual, carved=True)
+    elif style == "addons":
         package("signals", dual)
         package("minerals")
         package("connections")

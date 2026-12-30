@@ -32,7 +32,7 @@ def main():
     )
     parser.add_argument(
         "--style",
-        choices=("carved", "carved-stack", "grove", "grove-stack", "vanilla", "fusion", "addons", "studio"),
+        choices=("carved", "carved-stack", "carved-signals", "grove", "grove-stack", "vanilla", "fusion", "addons", "studio"),
         help="Carved 2.3 preview, Grove 2.2 (default), external stack or a legacy build",
     )
     parser.add_argument("--models-dir", type=Path, help="Read four verified local packs for a stack build")
@@ -46,8 +46,8 @@ def main():
         parser.error("--full-pbr is only used by --style studio. Vanilla and Fusion include local maps.")
     if args.style != "studio" and (args.stay_true or args.prepare_base):
         parser.error("Stay True is a separate option for --style studio")
-    if args.dual_signals and args.style not in ("studio", "addons"):
-        parser.error("--dual-signals is available with --style addons or --style studio")
+    if args.dual_signals and args.style not in ("studio", "addons", "carved-signals"):
+        parser.error("--dual-signals requires --style addons, carved-signals or studio")
     if args.prepare_base and not args.stay_true:
         parser.error("--prepare-base requires --stay-true")
     import local

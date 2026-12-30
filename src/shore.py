@@ -67,6 +67,13 @@ def contact_pixels(name, edges, rgb):
         w = np.roll(profile if phase % 2 else profile[::-1], phase % 16)[along]
         hit |= distance < w
         tip |= (distance == w - 1) & (w >= 2)
+        if name == "snow_block":
+            # Leave a few flecks beyond a wind-broken edge. A continuous
+            # white strip hides the meeting of the two underlying soils.
+            along_bank = (along + phase) % 16
+            grain |= np.isin(along_bank,(2,6,7,12)) & (distance == np.minimum(4,w+1))
+        elif kind == "blade":
+            grain |= ((along+phase)%9==2) & (distance==np.minimum(4,w+1))
         if kind in ("pebble", "grain", "needle", "root", "scree", "clump"):
             # A few individual grains ahead of the bank, with clean space
             # between them. Keep compact angular stone edges mostly straight.

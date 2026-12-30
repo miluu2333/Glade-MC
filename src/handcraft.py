@@ -69,9 +69,9 @@ def piece(low, high, mat, level=2, rot=None, tint=None):
     return box(low, high, "#" + mat, uv=swatch(level), rot=rot, tint=tint)
 
 
-def store(d, name, parts, gui, *, hand=False):
+def store(d, name, parts, gui, *, hand=False, slots=None):
     names = {f["texture"][1:] for p in parts for f in p["faces"].values()}
-    textures = {n: "item/grove/" + n for n in sorted(names)}
+    textures = {n: slots[n] if slots is not None else "item/grove/" + n for n in sorted(names)}
     textures["particle"] = "#" + parts[0]["faces"]["south"]["texture"][1:]
     display = {
         "gui": gui,

@@ -279,7 +279,7 @@ def natural_contacts(d, shapes=None):
     for block, tile in FIELDS_BY_BLOCK.items():
         if block not in TERRAIN:
             raise ValueError(block)
-        repeat_block(d, block, tile)
+        repeat_block(d, block, tile, carved=True)
         notes[block].add("continuous field")
 
     relations = {}

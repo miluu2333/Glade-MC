@@ -3,7 +3,7 @@
 import numpy as np
 from PIL import Image
 
-from benches import STOCK, STOCK_PATH, bench, stock
+from benches import ATLAS, STOCK, STOCK_PATH, bench, stock
 from cooperage import barrel
 from local import base, paths
 from metalwork import METALS, metalwork
@@ -15,6 +15,9 @@ from fireboxes import OVENS, ovens, cutter
 from outcrops import ORES, STORAGE, minerals
 from masonry import masonry, DRESS
 from apothecary import apothecary, VESSELS, RACK, BOTTLES
+from glassware import glassware
+from karst import dripstone
+from sediment import topography
 
 FIRES = tuple(k + "_" for k in OVENS) + ("stonecutter_",)
 
@@ -36,6 +39,7 @@ def carve(d, ledger):
     minerals(d, ledger)
     masonry(d, ledger)
     apothecary(d, ledger)
+    glassware(d)
     barrel(d, ledger)
     bench(d, ledger)
     stations(d, ledger)
@@ -43,6 +47,7 @@ def carve(d, ledger):
     ovens(d, ledger)
     cutter(d, ledger)
     states = natural_contacts(d)
+    states["pointed_dripstone"]["models"] = dripstone(d, ledger)
     for name, meta in states.items():
         ref = name.removeprefix("waxed_")
         if ref in ledger:
@@ -78,7 +83,8 @@ def material_label(path, default):
         return default
     key = path[len(base) : -4]
     if key.startswith(STOCK_PATH):
-        return STOCK[key[len(STOCK_PATH) :]][1]
+        name = key[len(STOCK_PATH) :]
+        return "paper" if name in ATLAS else STOCK[name][1]
     if key.startswith("cauldron_"):
         return "cast iron"
     if key in ORES:
@@ -125,7 +131,7 @@ def material_label(path, default):
 def component_response(s, arr, m, v, height, power, R, G, B, A):
     """No repeated POM bevels on actual edge returns. Do not engrave glints."""
     if not s.startswith(base):
-        return height, power
+        return topography(s, height, power, R)
     key = s[len(base) : -4]
     if not (
         key.startswith((STOCK_PATH,) + TIMBER + FIRES)
@@ -148,6 +154,10 @@ def component_response(s, arr, m, v, height, power, R, G, B, A):
         paint("cast")
         if key == "cauldron_inner":
             R[:] -= 21
+        elif key == "cauldron_top":
+            R[:] = 165 + 3 * pixel
+        else:
+            R[:] = 123 + 4 * pixel
         return 246 + pixel * 1.7, 0.19
     if key in DRESS:
         # The complete height of the bed is now in the mesh. Keep the dry
@@ -214,8 +224,21 @@ def component_response(s, arr, m, v, height, power, R, G, B, A):
             )
         return np.full_like(v, 249), 0.14
     if key.startswith(STOCK_PATH):
-        cat = STOCK[key[len(STOCK_PATH) :]][1]
+        part = key[len(STOCK_PATH) :]
+        cat = "paper" if part in ATLAS else STOCK[part][1]
         paint(cat)
+        if part == "gauge_lava":
+            A.fill(126)
+        polished = {
+            "hoop_iron": 137,
+            "rim_iron": 184,
+            "burnished": 172,
+            "cast_rim": 153,
+            "worn_cast": 181,
+        }
+        if part in polished:
+            gloss = polished[part]
+            R[:] = gloss + 4 * pixel
         return 248 + pixel * min(1.25, FINISH[cat][3] * 0.24), 0.15
     h, w = m.shape[1:]
     y, x = np.indices((h, w))

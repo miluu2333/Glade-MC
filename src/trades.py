@@ -36,9 +36,37 @@ def smith(b):
     p("down", "foot board", FULL, 0)
     # A single striking plate is sunk into its retaining band. Dark marks on
     # the centre describe heat and hammer use. Only two fasteners stand proud.
-    face = b.frame("up", "forged frame", FULL, 1.01, 0, 0.40)
-    plate, z = b.slope("up", "plate bevel", face, 0.8, 0.40)
+    face = b.frame("up", "forged frame", FULL, 0.68, 0, 0.51, "carving/hoop_iron")
+    plate, z = b.slope(
+        "up",
+        "plate bevel",
+        face,
+        0.96,
+        0.51,
+        material="carving/rim_iron",
+        uv=(1.2, 1.2, 13.9, 7.61),
+    )
     p("up", "anvil face", plate, z)
+    for u in (2.67, 13.33):
+        for v in (2.67, 13.33):
+            tool(
+                b,
+                "up",
+                "square mortise",
+                (u - 0.47, v - 0.47, u + 0.47, v + 0.47),
+                -0.012,
+                z,
+                "blued_steel",
+            )
+            tool(
+                b,
+                "up",
+                "bright nail",
+                (u - 0.33, v - 0.33, u + 0.33, v + 0.33),
+                -0.14,
+                -0.01,
+                "rim_iron",
+            )
     for u, v in ((5.5, 11.5), (10.5, 3.5)):
         tool(
             b,
@@ -64,7 +92,17 @@ def smith(b):
         def piece(role, r, z, Z, m):
             return tool(b, f, role, r, z, Z, m)
 
-        piece("cap lip", (0.22, 2.86, 15.78, 3.78), -0.14, 0, "blued_steel")
+        piece("cap lip", (0.22, 2.86, 15.78, 3.78), -0.14, 0, "hoop_iron")
+        piece("polished arris", (0.08, 0.08, 15.92, 0.48), -0.09, 0, "rim_iron")
+        for x in (3.57, 7.56, 11.55):
+            piece("pin socket", (x, 1.34, x + 1.01, 2.33), -0.055, 0, "blued_steel")
+            piece(
+                "plate bolt",
+                (x + 0.13, 1.45, x + 0.88, 2.19),
+                -0.185,
+                -0.04,
+                "tool_iron",
+            )
         for x in (3.04, 11.98):
             piece("driven pin", (x, 2.78, x + 0.91, 4.69), -0.21, 0.85, "blued_steel")
             piece("rivet", (x + 0.12, 3.12, x + 0.79, 3.75), -0.32, -0.2, "tool_iron")
@@ -153,10 +191,11 @@ def arrow(b, f, x):
         tool(b, f, name, r, z, Z, mat)
 
     piece("arrow clasp", (x - 0.63, 6.24, x + 0.63, 7.17), 0.03, 0.85, "hide_strap")
-    piece("shaft", (x - 0.28, 3.51, x + 0.28, 13.68), -0.43, 0.15, "walnut")
+    piece("shaft", (x - 0.39, 3.51, x + 0.39, 13.68), -0.46, 0.15, "oiled_oak")
     piece("socket", (x - 0.52, 4.31, x + 0.52, 5.73), -0.57, 0.03, "tool_iron")
-    for w, y in ((0.36, 2.19), (0.73, 2.91), (1.18, 3.63)):
-        piece("flint head", (x - w, y, x + w, y + 0.72), -0.68, 0.1, "quartz_tip")
+    for w, y in ((0.43, 2.19), (0.86, 2.91), (1.35, 3.63)):
+        piece("flint head", (x - w, y, x + w, y + 0.72), -0.77, 0.1, "tool_steel")
+    piece("arrow ridge", (x - 0.176, 2.58, x + 0.176, 4.62), -0.88, -0.68, "rim_iron")
     for sign in (-1, 1):
         for j in range(3):
             u = x + (0.41 + 0.37 * j) * sign
@@ -165,7 +204,7 @@ def arrow(b, f, x):
                 (u - 0.185, 10.37 + 0.5 * j, u + 0.185, 12.38 + 0.5 * j),
                 -0.52,
                 0.09,
-                "tan_linen",
+                "linen",
             )
     piece("nock", (x - 0.34, 13.23, x + 0.34, 13.92), -0.51, 0.18, "bowstring")
 
@@ -220,12 +259,23 @@ def fletcher(b):
     for f in HORIZ:
         apron(b, f, 1.46, "birch_lath")
         tool(b, f, "archery rack", (1.16, 7.08, 14.84, 7.96), 0.46, 0.85, "walnut")
+        for x in (1.31, 6.32, 11.33):
+            tool(
+                b,
+                f,
+                "ash upright",
+                (x, 1.59, x + 3.28, 14.73),
+                0.61,
+                0.85,
+                "birch_lath",
+                walls="lr",
+            )
+        for x in (1.22, 13.86):
+            tool(b, f, "belt stud", (x, 7.17, x + 0.84, 7.87), 0.23, 0.46, "burnished")
         if b.t[f].endswith("_front"):
             arrow(b, f, 11.52)
             tool(b, f, "bow hook", (1.70, 6.35, 3.35, 7.26), 0.09, 0.85, "tool_iron")
-            tool(
-                b, f, "bow string", (5.30, 2.33, 5.54, 14.32), -0.39, -0.09, "bowstring"
-            )
+            tool(b, f, "bow string", (5.17, 2.33, 5.62, 14.32), -0.5, -0.09, "linen")
             tool(
                 b, f, "stitched grip", (2.03, 6.20, 3.00, 10.29), -0.59, 0.16, "saddle"
             )
@@ -243,9 +293,9 @@ def fletcher(b):
                         f,
                         "laminated limb",
                         (x, v, x + w, v + h),
-                        -0.51 + i * 0.023,
+                        -0.77 + i * 0.023,
                         0.04,
-                        "walnut",
+                        "oiled_oak",
                     )
             for v in (6.14, 9.83):
                 tool(
@@ -253,9 +303,9 @@ def fletcher(b):
                     f,
                     "bow binding",
                     (1.94, v, 3.1, v + 0.52),
-                    -0.69,
+                    -0.84,
                     0.03,
-                    "bowstring",
+                    "burnished",
                 )
         else:
             arrow(b, f, 12.61)
@@ -283,14 +333,14 @@ def mapmaker(b):
     f = "up"
     # The blue patch folds over two adjacent sides. Orient the geography
     # continuously around their common top corner.
-    b.frame("up","bound edge",FULL,.43,0,.34,"carving/ironwood")
+    b.frame("up", "bound edge", FULL, 0.43, 0, 0.34, "carving/ironwood")
     for j, (low, high) in enumerate(
-        ((.43, 3.34), (3.34, 7.61), (7.61, 11.06), (11.06, 15.57))
+        ((0.43, 3.34), (3.34, 7.61), (7.61, 11.06), (11.06, 15.57))
     ):
         p(
             f,
             "drawing board",
-            (.43, low, 15.57, high),
+            (0.43, low, 15.57, high),
             0.09 if j % 2 else 0.04,
             0.34,
             "carving/ironwood",
@@ -301,20 +351,30 @@ def mapmaker(b):
     def top(role, r, z, Z, mat):
         tool(b, f, role, r, z, Z, mat)
 
-    top("folded atlas", (0, 11.11, 4.98, 16), -0.17, 0.1, "sea_ink")
-    for r in (
-        (0.05, 12.39, 1.08, 14.06),
-        (1.08, 12.01, 2.43, 12.86),
-        (2.43, 12.39, 3.57, 13.95),
-        (3.57, 13.40, 4.91, 14.46),
-    ):
-        top("island ink", r, -0.18, -0.17, "islet")
-    top("vellum stack", (8.22, 2.65, 14.89, 10.92), -0.12, 0.09, "map_ink")
-    top("map leaf", (8.05, 2.31, 14.53, 10.71), -0.22, -0.1, "chalk_paper")
-    p(f, "charted coast", (8.35, 2.58, 14.33, 10.26), -0.24, -0.22, uv=(8, 2, 15, 11))
+    # Continuous three-part chart, printed on both drops, held at the free edges.
+    # All three visible planes share the physical outer corner. Stopping
+    # at 0/16 leaves a hairline view of the bare wood under each raised fold.
+    fold = 0.27
+    rim = 0.39
+    p(
+        f,
+        "folded atlas",
+        (-fold, 8.64, 7.36, 16 + fold),
+        -fold,
+        0.12,
+        "carving/coast_top",
+        FULL,
+        walls="rt",
+        edge="carving/vellum",
+    )
+    top("map binding", (6.90, 8.64, 7.36, 16 + rim), -rim, -fold, "burnished")
+    top("map binding", (-rim, 8.64, 6.90, 9.10), -rim, -fold, "burnished")
+    top("vellum stack", (8.22, 2.65, 14.89, 10.92), -0.21, 0.09, "map_ink")
+    top("map leaf", (8.05, 2.31, 14.53, 10.71), -0.38, -0.18, "white_paper")
+    p(f, "charted coast", (8.35, 2.58, 14.33, 10.26), -0.4, -0.38, uv=(8, 2, 15, 11))
     for x in (7.86, 14.19):
-        top("rolled chart", (x, 2.19, x + 0.81, 10.91), -0.47, -0.1, "vellum")
-        top("roll fold", (x + 0.15, 2.38, x + 0.66, 10.73), -0.56, -0.47, "chalk_paper")
+        top("rolled chart", (x, 2.19, x + 0.81, 10.91), -0.76, -0.1, "vellum")
+        top("roll fold", (x + 0.15, 2.38, x + 0.66, 10.73), -0.88, -0.76, "white_paper")
     # A pocket compass with a real recessed face and independent brass bezel.
     b.frame(
         f,
@@ -375,23 +435,39 @@ def mapmaker(b):
                     "pull", (7.40, y - 0.26, 8.60, y + 0.40), -0.39, -0.04, "tool_brass"
                 )
         else:
-            start = 0 if b.t[face].endswith("side1") else 11.02
+            # South uses low U at the corner. West uses high U at the same corner.
+            west = face == "west"
+            start, finish = (8.64, 16 + fold) if west else (-fold, 7.36)
+            material = "coast_west" if west else "coast_south"
             p(
                 face,
                 "folded map edge",
-                (start, 0, start + 4.98, 5.11),
-                -0.17,
-                0.43,
-                edge="carving/chalk_paper",
+                (start, -fold, finish, 6.57),
+                -fold,
+                0.33,
+                "carving/" + material,
+                FULL,
+                edge="carving/white_paper",
+                walls="lb" if west else "rb",
             )
+            edge = start if west else finish - 0.46
             part(
-                "rolled hem",
-                (start + 0.03, 4.85, start + 4.93, 5.34),
-                -0.28,
-                -0.13,
+                "map binding",
+                (edge, -fold, edge + 0.46, 6.57),
+                -rim,
+                -fold,
+                "burnished",
+            )
+            hem = (start, 6.57, 16 + rim, 7.02) if west else (-rim, 6.57, finish, 7.02)
+            part("rolled hem", hem, -rim, 0.12, "burnished")
+            part(
+                "hem shadow",
+                (start + 0.17, 6.98, finish - 0.17, 7.21),
+                -0.24,
+                0.25,
                 "vellum",
             )
-            if start:
+            if west:
                 part("hanging strap", (7.07, 6.27, 8.89, 9.03), -0.11, 0.43, "saddle")
                 p(
                     face,
@@ -412,94 +488,178 @@ def mapmaker(b):
 
 
 def loom(b):
+    """A breast beam, bent warp runs and a removable dyed-thread shuttle."""
     p = b.put
     p("down", "loom base", FULL, 0)
     for f in ("east", "west", "south"):
-        seat = b.frame(f, "loom frame", FULL, 1, 0, 0.77)
-        p(f, "stained recess", seat, 0.76)
-        for x, X in ((1.03, 7.91), (8.09, 14.97)):
-            for y, Y in ((1.16, 7.07), (9.10, 14.89)):
-                p(f, "inset rosewood panel", (x, y, X, Y), 0.32, 0.76)
-        p(f, "cross brace", (1, 7.07, 15, 9.03), -0.03, 0.76)
-        for x in (1.48, 13.77):
-            tool(b, f, "brace pin", (x, 7.51, x + 0.79, 8.47), -0.22, -0.02, "walnut")
-    # Hold the same seven ends on both sides of a real front roller. The
-    # top uses X in world space, the front uses 16-X.
-    for f in ("north", "up"):
-        well = b.frame(f, "maple support", FULL, 1.02, 0, 1.45)
-        p(f, "loom shadow", well, 1.44, material="carving/walnut")
-        for i in range(7):
-            x = 1.49 + i * 2 if f == "north" else 13.54 - i * 2
-            tool(
+        seat = b.frame(f, "loom frame", FULL, 1.08, 0, 2.12, "carving/maple_rail")
+        p(f, "stained recess", seat, 2.11, material="carving/walnut")
+        for y, Y in ((1.08, 7.62), (9.25, 14.92)):
+            p(
+                f,
+                "inset rosewood panel",
+                (1.08, y, 14.92, Y),
+                1.29,
+                2.11,
+                "carving/wine_wood",
+                (0, 2, 16, 12),
+            )
+        p(
+            f,
+            "cross brace",
+            (1.08, 7.62, 14.92, 9.25),
+            0.03,
+            2.11,
+            "carving/maple_face",
+            (0, 5, 16, 8),
+            walls="tb",
+        )
+        for x in (1.54, 13.72):
+            tool(b, f, "brace pin", (x, 8.05, x + 0.74, 8.79), -0.13, 0.04, "maple_tip")
+    # One continuous front aperture. The roller is behind the rail, not drawn on it.
+    f = "north"
+    rim = b.frame(f, "maple support", FULL, 1.06, 0, 3.46, "carving/maple_rail")
+    p(f, "loom shadow", rim, 3.46, material="carving/walnut")
+    # Leave the return inside both side panels and behind the yarn.
+    # Even the invisible bed has to stop short of the front aperture.
+    b.frame("up", "maple support", FULL, 1.42, 0, 3.46, "carving/maple_rail")
+    p(
+        "up",
+        "roller well",
+        (1.42, 1.42, 14.58, 1.98),
+        2.24,
+        3.46,
+        "carving/walnut",
+        walls="b",
+    )
+    p("up", "loom shadow", (1.42, 1.98, 14.58, 14.58), 3.46, material="carving/walnut")
+    tool(
+        b,
+        f,
+        "breast beam",
+        (1.06, 8.85, 14.94, 10.08),
+        0.04,
+        3.46,
+        "maple_face",
+        walls="tb",
+    )
+    tool(
+        b,
+        f,
+        "lower beam",
+        (1.06, 10.72, 14.94, 11.64),
+        0.11,
+        3.46,
+        "maple_rail",
+        walls="tb",
+    )
+    for x in (1.07, 13.88):
+        tool(
+            b,
+            f,
+            "tension gate",
+            (x, 10.08, x + 1.05, 10.72),
+            0.10,
+            3.46,
+            "maple_tip",
+            walls="lr",
+        )
+    p(
+        f,
+        "warp roller",
+        (1.41, 1.53, 14.59, 8.80),
+        2.87,
+        3.46,
+        "carving/walnut",
+        walls="tb",
+    )
+    p("up", "drawloom bed", (1.42, 2.91, 14.58, 12.65), 2.71, 3.46, "carving/red_oak")
+    tool(
+        b,
+        "up",
+        "heddle",
+        (1.36, 12.56, 14.64, 13.87),
+        0.26,
+        3.46,
+        "maple_face",
+        walls="tb",
+    )
+    # Each end is a bent strap. Its top run, front run and two returns share a pitch.
+    for i in range(7):
+        x = 1.61 + 1.96 * i
+        width = 1.03
+        back = 16 - x - width
+        wool = "canvas" if i in (1, 5) else "linen"
+        z = 1.08 if i % 2 else 1.00
+        tool(
+            b,
+            f,
+            "warp",
+            (x, 2.18, x + width, 6.34),
+            z,
+            1.91,
+            wool,
+            (3.1, 2.2, 5.9, 10.9),
+            "lr",
+        )
+        tool(
+            b,
+            "up",
+            "warp",
+            (back, 2.18, back + width, 12.57),
+            z,
+            1.94,
+            wool,
+            (3.1, 1.1, 5.9, 14.9),
+            "lrb",
+        )
+        for top in (True, False):
+            y = 2.18 if top else 6.34
+            # The upper segment spans exactly the diagonal of the offset
+            # between the upper and front runs. The foot bends in to the roller.
+            low, high = (y - (y - z) * 2**0.5, y) if top else (y, 8.54)
+            band = tool(
                 b,
                 f,
-                "warp",
-                (x, 1.01, x + 0.97, 8.13 if f == "north" else 13.49),
-                0.23,
-                1.44,
-                "bowstring",
-            )
-            p(
-                f,
                 "wrapped end",
-                (x, 0, x + 0.97, 1.01),
-                -0.12,
-                0.24,
-                "carving/bowstring",
-                walls="lrb",
+                (x + 0.006, low, x + width - 0.006, high),
+                z,
+                1.925,
+                wool if top else "canvas",
+                (3.1, 6.1, 5.9, 9.9),
+                "lrt" if top else "lrb",
             )
-        if f == "north":
-            p(
-                f,
-                "fabric roller",
-                (1.02, 8.12, 14.98, 10.97),
-                -0.22,
-                1.43,
-                edge="carving/ash_wood",
-            )
-            p(f, "tensioner", (1.25, 8.44, 14.75, 9.61), -0.47, -0.22)
-            # Six staggered weft bobbins, all tucked behind the rail.
-            for j, mat in enumerate(
-                ("madder", "ochre", "flax", "olive", "indigo", "tan_linen")
-            ):
-                x = 1.79 + 2.09 * j
-                tool(
-                    b,
-                    f,
-                    "bobbin core",
-                    (x, 11.36, x + 1.68, 13.66),
-                    0.65,
-                    1.44,
-                    "walnut",
-                )
-                tool(
-                    b,
-                    f,
-                    "wound thread",
-                    (x + 0.14, 11.16, x + 1.54, 13.87),
-                    0.34,
-                    0.65,
-                    mat,
-                )
-        else:
-            p(
-                f,
-                "heddle",
-                (1.03, 12.13, 14.97, 13.77),
-                -0.19,
-                1.44,
-                edge="carving/ash_wood",
-            )
-            for x in (2.03, 4.03, 6.03, 8.03, 10.03, 12.03, 14.03):
-                tool(
-                    b,
-                    f,
-                    "heddle loop",
-                    (x - 0.10, 12.07, x + 0.53, 13.82),
-                    -0.28,
-                    -0.18,
-                    "bowstring",
-                )
+            band["rotation"] = {
+                "origin": list(pos(f, x, y, z)),
+                "axis": "x",
+                "angle": 45 if top else -22.5,
+            }
+        tool(
+            b,
+            f,
+            "warp return",
+            (x + 0.02, 8.27, x + width - 0.02, 8.87),
+            z + 0.80,
+            2.87,
+            "canvas",
+            walls="lr",
+        )
+    # Bobbins sit on a common axle set two pixels behind the front stile.
+    tool(b, f, "shuttle spindle", (1.07, 12.93, 14.93, 13.68), 2.35, 3.19, "walnut")
+    threads = (
+        "madder",
+        "ochre",
+        "flax",
+        "warp_lime",
+        "warp_jade",
+        "indigo",
+        "warp_plum",
+    )
+    for j, mat in enumerate(threads):
+        x = 1.77 + 1.84 * j
+        tool(b, f, "wound thread", (x, 12.17, x + 1.76, 14.46), 1.44, 2.93, mat)
+    for x in (1.14, 14.02):
+        tool(b, f, "shuttle cheek", (x, 11.69, x + 0.84, 14.88), 0.64, 3.36, "red_oak")
 
 
 STATIONS = {

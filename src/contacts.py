@@ -168,7 +168,7 @@ def link(d, directory, method, tiles, options):
     ).encode("ascii")
 
 
-def repeat_block(d, block, tile):
+def repeat_block(d, block, tile, *, carved=False):
     path = ROOT + "30_field/" + tile + "/"
     options = dict(
         matchBlocks=block,
@@ -195,11 +195,16 @@ def repeat_block(d, block, tile):
             {"variants": {"": {"model": "block/" + block}}}
         )
     link(d, path, "repeat", "0-8", options)
-    field = Image.fromarray(patch(tile))
+    rgb = patch(tile)
+    if carved:
+        from sediment import colour
+
+        rgb = colour(tile, rgb)
+    field = Image.fromarray(rgb)
     # Derivatives at a join depend on the actual pixel in the next tile. A
     # per-tile wrap or per-tile contrast stretch would put a line in the light.
     channels = {"": field}
-    for name, raw in maps(path + "0.png", field, grove=True).items():
+    for name, raw in maps(path + "0.png", field, grove=True, carved=carved).items():
         channels[name[len(path) + 1 : -4]] = Image.open(io.BytesIO(raw)).convert("RGBA")
     for index in range(9):
         y, x = divmod(index, 3)

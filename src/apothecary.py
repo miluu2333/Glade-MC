@@ -65,9 +65,9 @@ def bottle(d, ledger, index):
         billet(b, role, x, z, y, Y, r, r, mat)
 
     band("glass foot", 2.35, 2.66, 1.47, "bottle_edge")
-    band("lower curve", 2.66, 3.03, 1.81, "bottle_shine")
-    band("potion", 3.03, 5.37, 1.85, "tincture")
-    band("meniscus", 5.37, 5.68, 1.84, "meniscus")
+    band("lower curve", 2.66, 3.03, 1.98, "bottle_shine")
+    band("potion", 3.03, 5.37, 1.52, "tincture")
+    band("meniscus", 5.37, 5.68, 1.54, "meniscus")
     for sx in (-1, 1):
         for sz in (-1, 1):
             billet(
@@ -75,17 +75,17 @@ def bottle(d, ledger, index):
                 "glass silhouette",
                 x + sx * 1.78,
                 z + sz * 1.78,
-                3.12,
+                3.03,
                 6.27,
-                0.17,
-                0.17,
-                "bottle_shine" if sx == sz else "bottle_edge",
+                0.20,
+                0.20,
+                "bottle_shine" if sx == sz else "float_glass",
             )
-    ring(b, "glass shoulder", x, z, 6.27, 6.64, 1.72, 0.54, "bottle_edge")
+    ring(b, "glass shoulder", x, z, 6.27, 6.64, 1.98, 0.82, "float_glass")
     ring(b, "glass bevel", x, z, 6.64, 7.02, 1.29, 0.56, "bottle_shine")
     ring(b, "hollow neck", x, z, 7.02, 9.32, 0.77, 0.23, "bottle_edge")
     band("neck finish", 9.32, 9.74, 1.03, "bottle_shine")
-    band("cork", 9.74, 10.3, 0.69, "stopper")
+    band("cork", 9.74, 10.38, 0.84, "ochre")
     b.finish(d, ledger, partial=True)
 
 
@@ -103,20 +103,25 @@ def brewing(d, ledger):
         billet(b, "raised pad", x, z, 1.6, 2.14, 2.44, 2.44, "#base")
         billet(b, "socket", x, z, 2.14, 2.35, 2.06, 2.06, "cast_wall")
         if index == 0:
-            piece(b, "fork", (8.9, 8.64, 7.73), (11.86, 9.06, 8.27), "tool_iron")
+            piece(b, "fork", (8.76, 11.02, 7.69), (12.36, 11.53, 8.31), "blued_steel")
         else:
             piece(
                 b,
                 "fork",
-                (3.84, 8.64, 7.73),
-                (7.04, 9.06, 8.27),
-                "tool_iron",
+                (3.28, 11.02, 7.69),
+                (7.04, 11.53, 8.31),
+                "blued_steel",
                 rot={
                     "axis": "y",
                     "angle": -45 if index == 1 else 45,
                     "origin": [8, 8, 8],
                 },
             )
+        # Suspend each neck ring from an iron drop. The cork clears the
+        # bridge whether that socket is occupied or not.
+        dx, dz = ((-1.05, 0), (0.99, 0.99), (0.99, -0.99))[index]
+        billet(b, "drop", x + dx, z + dz, 9.12, 11.02, 0.255, 0.255, "blued_steel")
+        billet(b, "fork tip", x + dx, z + dz, 11.53, 11.87, 0.27, 0.27, "tool_brass")
         ring(b, "clamp", x, z, 8.58, 9.12, 1.18, 0.32, "tool_brass")
         bottle(d, ledger, index)
     b.finish(d, ledger, partial=True)
@@ -163,7 +168,9 @@ def kettle(b):
         {k: "#inside" if k == "up" else "#wall" for k in DIRS},
     )
     ring(b, "lower casting", 8, 8, 4, 4.86, 7.34, 1.34, "cast_wall", edge="#inside")
-    ring(b, "cast belly", 8, 8, 4.86, 13.73, 7.46, 1.46, "#wall", edge="#inside")
+    ring(b, "cast belly", 8, 8, 4.86, 13.03, 7.46, 1.46, "#wall", edge="#inside")
+    ring(b, "lip rebate", 8, 8, 13.03, 13.34, 7.40, 1.40, "blued_steel", edge="#inside")
+    ring(b, "lip bead", 8, 8, 13.34, 13.73, 7.57, 1.57, "worn_cast", edge="#inside")
     ring(b, "under lip", 8, 8, 13.73, 14.64, 7.72, 1.72, "cast_wall", edge="#inside")
     ring(b, "rolled edge", 8, 8, 14.64, 15.72, 8, 2, "cast_rim", edge="#inside")
     ring(b, "rim crest", 8, 8, 15.72, 16, 7.81, 1.81, "#top", edge="#inside")
@@ -191,6 +198,44 @@ def kettle(b):
         part("handle grip", (4.74, 7.31, 11.26, 8.13), 0.015, 0.23, "tool_iron")
 
 
+def sight_glass(b, kind, level):
+    """An inset three-window gauge. Read only the vanilla contents state."""
+    colour = {
+        "water_cauldron": "gauge_water",
+        "powder_snow_cauldron": "gauge_ice",
+        "lava_cauldron": "gauge_lava",
+    }.get(kind)
+    for f in ("north", "south"):
+
+        def cast(name, rect, front, rear, stock):
+            b.put(f, name, rect, front, rear, "carving/" + stock, cull=False)
+
+        cast("gauge bed", (5.87, 3.55, 10.13, 11.78), 0.33, 0.54, "blued_steel")
+        for x in (5.65, 9.91):
+            cast("gauge stanchion", (x, 3.48, x + 0.44, 11.80), 0.07, 0.50, "tool_iron")
+        for j in range(4):
+            y = 11.31 - 2.57 * j
+            cast("gauge retainer", (5.48, y, 10.52, y + 0.48), 0.016, 0.31, "rim_iron")
+            if j == 3:
+                continue
+            lit = j < level
+            cast(
+                "gauge contents" if lit else "gauge void",
+                (6.22, y - 1.94, 9.78, y - 0.16),
+                0.18,
+                0.33,
+                colour if lit else "slag",
+            )
+            if lit:
+                cast(
+                    "gauge highlight",
+                    (6.38, y - 1.91, 6.75, y - 0.55),
+                    0.135,
+                    0.18,
+                    "flax" if kind == "lava_cauldron" else "float_glass",
+                )
+
+
 def cauldrons(d, ledger):
     for key, suffixes in VESSELS.items():
         states = {}
@@ -206,6 +251,7 @@ def cauldrons(d, ledger):
                 slots["content"] = "block/" + FILL[key]
             b = Carving(name, slots)
             kettle(b)
+            sight_glass(b, key, i + 1 if suffix else 3 if key == "lava_cauldron" else 0)
             if key in FILL:
                 h = (9, 12, 15)[i] if suffix else 15
                 piece(

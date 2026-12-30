@@ -10,46 +10,78 @@ def coopers_side(b, f):
     # Oak end grain remains visible at the top and foot. The two straps
     # return round each corner, in front of (never beneath) the recessed staves.
     for lo, hi in ((0, 0.71), (15.29, 16)):
-        b.put(f, "chime", (0, lo, 16, hi), 0, 0.64, walls="b" if lo == 0 else "t")
+        b.put(f, "chime", (0, lo, 16, hi), 0, 0.88, walls="b" if lo == 0 else "t")
     for lo, hi in ((0.71, 3), (5, 11), (13, 15.29)):
-        b.put(f, "stave backing", (0.62, lo, 15.38, hi), 0.63)
+        b.put(
+            f, "stave backing", (0.62, lo, 15.38, hi), 0.88, material="carving/walnut"
+        )
         for x, X in ((0, 0.62), (15.38, 16)):
             b.put(
-                f, "corner post", (x, lo, X, hi), 0, 0.64, walls="r" if x == 0 else "l"
+                f, "corner post", (x, lo, X, hi), 0, 0.88, walls="r" if x == 0 else "l"
             )
         for j, (x, X) in enumerate(
             ((0.62, 1.28), (1.72, 5.28), (5.72, 9.28), (9.72, 13.28), (13.72, 15.38))
         ):
             # The first and last fragments form a stave across the corner.
-            front = (0.32, 0.26, 0.18, 0.24, 0.32)[j]
+            front = (0.36, 0.27, 0.11, 0.24, 0.37)[j]
             b.put(
                 f,
                 "oak stave",
                 (x, lo, X, hi),
                 front,
-                0.63,
+                0.88,
                 uv=(max(x, 0.16), lo, X, hi),
                 walls="lr",
             )
     for y in (3, 11):
-        # The buckle, plates and studs draw from the two iron rows in the side texture.
-        b.put(f, "wrought iron hoop", (0, y, 16, y + 2), 0, 0.64, walls="tb")
+        # The thin rolled edge catches the sky. A separate blue-black iron band
+        # continues around the corner without picking up any of the oak pixels.
+        b.put(
+            f,
+            "wrought iron hoop",
+            (0, y, 16, y + 2),
+            0,
+            0.88,
+            "carving/hoop_iron",
+            FULL,
+            walls="tb",
+        )
+        b.put(
+            f,
+            "rolled edge",
+            (0.04, y + 0.21, 15.96, y + 1.77),
+            -0.18,
+            0,
+            "carving/hoop_iron",
+            (1, 0.18, 15, 15.42),
+        )
+        b.put(
+            f,
+            "worn edge",
+            (0.11, y + 0.18, 15.89, y + 0.33),
+            -0.21,
+            -0.15,
+            "carving/rim_iron",
+            (2, 2, 14, 3),
+            walls="tb",
+        )
         b.put(
             f,
             "strap overlap",
-            (6.52, y + 0.10, 9.48, y + 1.90),
-            -0.20,
-            0,
-            uv=(6.52, y + 0.05, 9.48, y + 1.95),
+            (6.57, y + 0.13, 9.43, y + 1.87),
+            -0.31,
+            -0.15,
+            "carving/hoop_iron",
+            uv=(1.1, 1.07, 13.9, 14.7),
         )
         for x in (7.28, 8.72):
             b.put(
                 f,
                 "hoop stud",
                 (x - 0.27, y + 0.62, x + 0.27, y + 1.26),
-                -0.38,
-                -0.20,
-                "carving/tool_iron",
+                -0.53,
+                -0.30,
+                "carving/rim_iron",
                 uv=(4, 4, 8, 8),
             )
 
