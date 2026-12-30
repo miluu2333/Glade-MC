@@ -4,6 +4,7 @@ A joint is local to the visible face. No world shader, lighting hook, or mod
 code ships in a pack. Optional Continuity rules are ordered before replacements.
 """
 
+import io
 from collections import defaultdict
 from functools import lru_cache
 
@@ -15,7 +16,7 @@ from connections import BLEED, BORDERS, DYES, PATINA, connected, marked
 from courses import LAYOUTS, PLANKS
 from icons import seed
 from models import resolve
-from pbr import jsbytes, png
+from pbr import jsbytes, maps, png
 from validate import refs
 
 ROOT = local.a + "optifine/ctm/grove/"
@@ -194,12 +195,18 @@ def repeat_block(d, block, tile):
             {"variants": {"": {"model": "block/" + block}}}
         )
     link(d, path, "repeat", "0-8", options)
-    pixels = patch(tile)
+    field = Image.fromarray(patch(tile))
+    # Derivatives at a join depend on the actual pixel in the next tile. A
+    # per-tile wrap or per-tile contrast stretch would put a line in the light.
+    channels = {"": field}
+    for name, raw in maps(path + "0.png", field, grove=True).items():
+        channels[name[len(path) + 1 : -4]] = Image.open(io.BytesIO(raw)).convert("RGBA")
     for index in range(9):
         y, x = divmod(index, 3)
-        d[path + str(index) + ".png"] = png(
-            Image.fromarray(pixels[y * 16 : y * 16 + 16, x * 16 : x * 16 + 16])
-        )
+        for suffix, pixels in channels.items():
+            d[path + str(index) + suffix + ".png"] = png(
+                pixels.crop((x * 16, y * 16, x * 16 + 16, y * 16 + 16))
+            )
 
 
 def dressed(d, key):

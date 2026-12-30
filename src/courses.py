@@ -8,8 +8,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from blocks import Builder
-from models import DIRS, entry
+from blocks import Builder, pos
+from models import DIRS, box, entry
 from pbr import jsbytes
 
 WOODS = "oak spruce birch jungle acacia dark_oak mangrove cherry bamboo crimson warped".split()
@@ -97,21 +97,47 @@ def seam_mask(key, x, y):
     return None
 
 
+def returns(b, direction, start, stop, plane, z, cull):
+    """Close the rebate from the inside even when a neighbour culls the bottom face."""
+    centre = pos(direction, 8, (start + stop) / 2, plane)
+    for u, v, U, V, uv in (
+        (0, start, 0, stop, [0, start, 0.48, stop]),
+        (16, start, 16, stop, [15.52, start, 16, stop]),
+        (0, start, 16, start, [0, start, 16, start + 0.48]),
+        (0, stop, 16, stop, [0, stop - 0.48, 16, stop]),
+    ):
+        p, q = pos(direction, u, v, plane), pos(direction, U, V, z)
+        lo = [min(a, b) for a, b in zip(p, q)]
+        hi = [max(a, b) for a, b in zip(p, q)]
+        axis = next(i for i in range(3) if lo[i] == hi[i])
+        inside = (("west", "east"), ("down", "up"), ("north", "south"))[axis][
+            centre[axis] > lo[axis]
+        ]
+        lip = box(lo, hi, b.hw(direction), [inside], uv)
+        if cull:
+            lip["faces"][inside]["cullface"] = direction
+        b.es.append(lip)
+
+
 def face(b, direction, bond, start=0, stop=16, plane=0, cull=True):
-    """Keep the full plank at the block boundary. Recess joint beds, never the grain."""
-    z = plane + bond.depth
+    """Leave clearance for a connected overlay and recess the joint bed further."""
+    front = plane + 0.035
+    z = front + bond.depth
     b.panel(direction, 0, start, 16, stop, z, z)
     if cull:
         b.es[-1]["faces"][direction]["cullface"] = direction
+    returns(b, direction, start, stop, plane, z, cull)
     gap = bond.width
     for u, v, U, V in bond.panels():
         if v < start or V >= stop:
             continue
         # Continue boards through an edge when there is no joint in this course.
         # UV sampling stays inside the plank; no dark stripe on the side walls.
-        x = (u - 1 + gap) if u else 0
-        y = (v - 1 + gap) if v > start else start
-        b.panel(direction, x, y, U, V, plane, z, uv=[u, v, U, V])
+        # Keep the last joint exactly as wide as the other three. Splitting the
+        # extra half-pixel at the opposite end produced a grid every four rows.
+        x = U + 1 - gap if U < 16 else 16
+        y = V + 1 - gap
+        b.panel(direction, u, v, x, y, front, z, uv=[u, v, U, V])
         for side, data in b.es[-1]["faces"].items():
             if cull:
                 data["cullface"] = direction

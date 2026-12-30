@@ -291,8 +291,8 @@ def build(style, folder=None):
         if entry is None:
             continue
         im, desc, source = entry
-        output = maps(key, im, desc, grove=True)
-        d.update(output)
+        if not all(key[:-4] + channel in d for channel in ("_n.png", "_s.png")):
+            d.update(maps(key, im, desc, grove=True))
         counts[source] += 1
         groups[name] += 1
         records[key] = [source, finish(*name_and_category(key))]

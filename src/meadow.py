@@ -28,23 +28,40 @@ FLOWERS = {
 
 
 def palette(colors):
-    im = Image.new("RGB", (16, 16))
-    for i, tone in enumerate(colors.split()):
-        im.paste("#" + tone, (0, i * 3, 16, 16 if i == 4 else i * 3 + 3))
+    """Five small colour bands, each with its own veins and a sunlit lip."""
+    im = Image.new("RGB", (32, 32))
+    tones = [tuple(bytes.fromhex(c)) for c in colors.split()]
+    rng = random.Random(seed(colors))
+    for i, tone in enumerate(tones):
+        # The fifth band is a flower centre, not a step in the petal gradient.
+        shade = tones[max(0, i - 1)] if i < 4 else tone
+        for x in range(32):
+            vein = rng.choice((-5, -2, 0, 1, 3))
+            for y in range(6 if i < 4 else 8):
+                shadow = max(0, y - 2) * 0.13
+                light = (7 if y == 0 else -9 if y >= 5 else 0) + vein
+                if (x % 5 == 1 and y in (2, 3, 4)) or (i == 4 and (x + y) % 4 == 1):
+                    light -= 11
+                colour = tuple(
+                    max(0, min(255, round(a + shadow * (b - a) + light)))
+                    for a, b in zip(tone, shade)
+                )
+                im.putpixel((x, 6 * i + y), colour)
     return im
 
 
-def coord(i):
-    return [0.3, 3 * i + 0.3, 15.7, 3 * i + 2.7]
+def coord(i, size=2.0, offset=0):
+    start = 0.1 + (offset % 6) * 1.45
+    return [start, 3 * i + 0.09, min(15.92, start + size), 3 * i + 2.91]
 
 
 def shoot(p, x, z, h, s, form, i):
     def cub(u, y, v, w, H, d, j, tex="#flower", rot=None):
         lo = [x + s * (u - w / 2), y, z + s * (v - d / 2)]
         hi = [x + s * (u + w / 2), y + H, z + s * (v + d / 2)]
-        p.append(box(lo, hi, tex, uv=coord(j), rot=rot, shade=False))
+        p.append(box(lo, hi, tex, uv=coord(j, max(w, d), len(p) + i), rot=rot))
 
-    cub(0, 0, 0, 0.78, h + 0.25, 0.78, 2, "#stem")
+    cub(0, 0, 0, 0.61, h + 0.25, 0.61, 2, "#stem")
     for k, sign in enumerate((-1, 1)):
         y = h * (0.24 + 0.21 * k)
         ang = -sign * (22.5 if form in ("bell", "tulip") else 45)
@@ -54,18 +71,29 @@ def shoot(p, x, z, h, s, form, i):
             0,
             y,
             0,
-            0.79 if (i + k) % 2 == 0 else 1.36,
+            0.52 if (i + k) % 2 == 0 else 1.44,
             length,
-            1.36 if (i + k) % 2 == 0 else 0.79,
+            1.44 if (i + k) % 2 == 0 else 0.52,
             2 + k,
             "#stem",
             rot,
         )
+        cub(
+            0,
+            y + length - 0.06 * s,
+            0,
+            0.4 if (i + k) % 2 == 0 else 0.83,
+            0.83 * s,
+            0.83 if (i + k) % 2 == 0 else 0.4,
+            3,
+            "#stem",
+            rot,
+        )
     if form in ("tulip", "cup", "flame"):
-        wide = 1.37 if form == "cup" else 1.08
+        wide = 1.28 if form == "cup" else 1.02
         rise = (0.87 if form == "cup" else 2.13) * s
         cub(0, h - 0.26, 0, 2.0, 0.68 * s, 2.0, 0)
-        cub(0, h + 0.36 * s, 0, 1.65, 0.66 * s, 1.65, 4)
+        cub(0, h + 0.36 * s, 0, 1.65, (0.95 if form == "cup" else 0.66) * s, 1.65, 4)
         for k, (u, v) in enumerate(((-1, 0), (0, 1), (1, 0), (0, -1))):
             angle = 45 if form == "cup" else 22.5
             rot = turn(
@@ -77,9 +105,9 @@ def shoot(p, x, z, h, s, form, i):
                 u * wide,
                 h + 0.12 * s,
                 v * wide,
-                0.85 if u else 2.35,
+                0.68 if u else 2.28,
                 rise + 0.12 * k * s,
-                2.35 if u else 0.85,
+                2.28 if u else 0.68,
                 1 + k % 2,
                 rot=rot,
             )
@@ -87,20 +115,50 @@ def shoot(p, x, z, h, s, form, i):
                 u * wide,
                 h + 0.09 * s + rise + 0.12 * k * s,
                 v * wide,
-                0.84 if u else 1.61,
+                0.64 if u else 1.54,
                 0.54 * s,
-                1.61 if u else 0.84,
+                1.54 if u else 0.64,
                 2 + k % 2,
                 rot=rot,
             )
         if form == "flame":
             cub(0, h + 0.79 * s, 0, 0.95, 3.34 * s, 0.95, 4)
     elif form == "globe":
-        cub(0, h - 0.82 * s, 0, 2.73, 4.67 * s, 2.73, 2)
-        cub(0, h - 0.14 * s, 0, 4.56, 3.26 * s, 3.29, 1)
-        cub(0, h + 0.08 * s, 0, 3.18, 2.92 * s, 4.72, 2)
-        for k, (u, v) in enumerate(((1, 1), (-1.2, -0.6), (0.7, -1.16), (-0.94, 1.24))):
-            cub(u, h + 2.81 * s, v, 1.16, (0.88 + 0.33 * (k % 3)) * s, 1.16, 3 + k % 2)
+        cub(0, h - 0.66 * s, 0, 2.32, 1.46 * s, 2.32, 0)
+        cub(0, h + 0.17 * s, 0, 3.12, 2.64 * s, 3.12, 1)
+        cub(0, h + 2.36 * s, 0, 1.86, 1.29 * s, 1.86, 2)
+        # Staggered florets around the sphere break up the cube silhouette.
+        for k, (u, v) in enumerate(
+            (
+                (1.89, 0),
+                (1.36, 1.28),
+                (0, 1.92),
+                (-1.28, 1.37),
+                (-1.96, 0),
+                (-1.34, -1.3),
+                (0, -1.89),
+                (1.28, -1.35),
+            )
+        ):
+            level = ((k * 3 + i) % 5) * 0.32
+            cub(
+                u,
+                h + level * s,
+                v,
+                1.18,
+                (1.36 + 0.24 * (k % 2)) * s,
+                1.21,
+                1 + (k + i) % 3,
+            )
+            cub(
+                u * 0.74,
+                h + (2.02 + level * 0.36) * s,
+                v * 0.74,
+                0.94,
+                (1.02 + 0.13 * (k % 3)) * s,
+                0.93,
+                2 + (k + i) % 3,
+            )
     elif form in ("orchid", "bell"):
         for k in range(3):
             sign = (-1) ** k
@@ -162,29 +220,36 @@ GRAIN = [
     "374e1d 537825 669631 8bb63b a9cf4a",
     "3c511b 608024 789b2b 96b936 bbd860",
     "4a551c 728523 909f31 adb93b ccd461",
-    "58571e 878629 a1a038 c6bc47 e0d373",
-    "645520 93812c bca03e dbbf56 f4dc7e",
-    "7e461e a96922 cd8b29 e9aa3c fbd370",
+    "524e21 77782c 908b36 b7a847 d3c569",
+    "60481d 86672a ac8837 c9a24d e0c478",
+    "673b1b 895220 b2712e cf903c e9b759",
 ]
 
 
 def stalks(age, index):
     rng = random.Random(seed(f"field/{age}/{index}"))
-    im = Image.new("RGBA", (16, 16))
+    im = Image.new("RGBA", (32, 32))
     p = ImageDraw.Draw(im)
     colors = ["#" + s for s in GRAIN[age].split()]
-    for j in range(8):
-        x = rng.randrange(16)
-        y = rng.randint(1, 7)
-        u = x + rng.choice((-2, -1, 0, 1, 2))
+    for j in range(12):
+        x = rng.randrange(32)
+        y = rng.randint(4, 16)
+        u = x + rng.choice((-5, -2, -1, 1, 2, 5))
         if age < 3:
-            y += 3
-        p.line((x, 15, u, y), fill=colors[rng.choice((1, 2, 2, 3))])
-        p.line((x, 13, x + rng.choice((-3, 3)), 10), fill=colors[rng.choice((1, 2, 3))])
-        p.point((u, y), fill=colors[3])
-        if age >= 5 and j % 3 == index % 3:
-            p.line((u, y + 1, u, y - 1), fill=colors[3])
-            p.point((u + 1, y), fill=colors[4])
+            y += 4
+        sign = rng.choice((-1, 1))
+        p.line((x, 31, u, y), fill=colors[rng.choice((1, 2, 2, 3))])
+        p.line((x, 31, x, 26), fill=colors[0 if j % 3 == 0 else 1])
+        # Tiny tapered blades. The stem and the pale tip follow the same bend.
+        h = rng.randint(19, 26)
+        base = x + round((u - x) * (31 - h) / (31 - y))
+        p.line((base, h, base + sign * 3, h - 5), fill=colors[2], width=2)
+        p.line((base + sign * 3, h - 5, base + sign * 5, h - 6), fill=colors[3])
+        if age >= 5 and j % 4 == index % 4:
+            for k in range(4):
+                p.point((u + (-1) ** k, y + k), fill=colors[2 + k % 2])
+            p.line((u, y + 3, u + sign, y - 2), fill=colors[3])
+            p.point((u + sign, y - 3), fill=colors[4])
     return im
 
 
@@ -225,30 +290,41 @@ def harvest(d):
                 z += rng.uniform(-1.15, 1.15)
                 y = height * (0.64 + 0.19 * rng.random()) - 1
 
-                def stalk(lo, hi, wide, tone, rot=None):
+                def stalk(lo, hi, wide, tone, rot=None, dx=0, dz=0):
                     parts.append(
                         box(
-                            (x - wide, lo, z - wide),
-                            (x + wide, hi, z + wide),
+                            (x + dx - wide, lo, z + dz - wide),
+                            (x + dx + wide, hi, z + dz + wide),
                             "#grain",
-                            uv=coord(tone),
-                            shade=False,
+                            uv=coord(tone, max(0.61, wide * 3), j + i + len(parts)),
                             rot=rot,
                         )
                     )
 
-                stalk(-1, y + 0.18, 0.28 if age < 4 else 0.33, 1 + j % 2)
+                stalk(-1, y + 0.18, 0.16 if age < 4 else 0.21, 1 + j % 2)
                 if age < 5:
                     continue
-                length = (2.27, 3.31, 4.76)[age - 5] * rng.uniform(0.84, 1.13)
+                length = (2.15, 3.01, 4.16)[age - 5] * rng.uniform(0.84, 1.13)
                 rot = turn(
-                    "x" if (i + j) % 2 else "z", (-1) ** (j + i) * 22.5, [x, y, z]
+                    "x" if (i + j) % 2 else "z", (-1) ** (j + i // 2) * 22.5, [x, y, z]
                 )
-                stalk(y - 0.13, y + length * 0.24, 0.51, 2, rot)
-                stalk(y + length * 0.24, y + length * 0.83, 0.72, 3, rot)
-                stalk(y + length * 0.83, y + length, 0.43, 4, rot)
-                if age == 7 and j % 2 == 0:
-                    stalk(y + length, y + length + 0.92, 0.17, 4, rot)
+                # A central rachis holds alternate overlapping pairs of grains.
+                # Keep one continuous spine so nothing floats at grazing angles.
+                stalk(y - 0.13, y + length * 1.14, 0.12, 3, rot)
+                kernels = age - 3
+                for k in range(kernels):
+                    h = y + k * length / (kernels + 0.18)
+                    offset = (0.19 if k % 2 else -0.19) * (0.77 if age == 5 else 1)
+                    stalk(
+                        h,
+                        h + length * 1.1 / kernels,
+                        (0.31 if k in (0, kernels - 1) else 0.37)
+                        * (0.82 if age == 5 else 1),
+                        2 + k % 2 if k < kernels - 1 else 4,
+                        rot,
+                        offset if j % 2 else -offset * 0.47,
+                        offset * 0.43 if j % 2 else offset,
+                    )
             ref = block(d, f"grove/wheat_{age}_{i}", tex, parts)
             ref["y"] = 90 * (i % 4)
             choices.append(ref)

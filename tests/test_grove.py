@@ -11,14 +11,15 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from connections import BLEED
-from contacts import edge_mask, repeat_block, patch, ROOT
-from courses import LAYOUTS, PLANKS, seam_mask
+from blocks import Builder
+from contacts import edge_mask, repeat_block, patch, ROOT, FIELDS
+from courses import LAYOUTS, PLANKS, seam_mask, face, TIMBER
 from grove import active, descriptor
 from handcraft import small_goods
 from inventory import relief_item
 from local import a, base, ts
 from meadow import harvest, small_flowers, FLOWERS
-from models import entry
+from models import entry, DIRS
 from pbr import maps
 from woodland import woodland, undergrowth, TREES
 
@@ -37,6 +38,47 @@ def read(name, basecolor=(125, 125, 125, 255), changes=None, folder=base):
 
 
 class Depth(unittest.TestCase):
+    def test_recessed_beds_have_four_inward_returns(self):
+        for side in DIRS:
+            for v0, v1 in ((0, 16), (0, 8), (8, 16)):
+                b = Builder.__new__(Builder)
+                b.es = []
+                face(b, side, TIMBER, v0, v1)
+                bed, *lips = b.es[:5]
+                normals = set()
+                for lip in lips:
+                    normal, data = next(iter(lip["faces"].items()))
+                    normals.add(normal)
+                    self.assertEqual(data["cullface"], side)
+                    axis = {
+                        "north": 2,
+                        "south": 2,
+                        "up": 1,
+                        "down": 1,
+                        "west": 0,
+                        "east": 0,
+                    }[normal]
+                    self.assertEqual(lip["from"][axis], lip["to"][axis])
+                    toward_positive = normal in ("east", "up", "south")
+                    self.assertEqual(
+                        lip["from"][axis],
+                        bed["from" if toward_positive else "to"][axis],
+                    )
+                self.assertEqual(len(normals), 4)
+                self.assertNotIn(side, normals)
+
+    def test_courses_keep_the_same_gap_across_tile_boundaries(self):
+        b = Builder.__new__(Builder)
+        b.es = []
+        face(b, "south", TIMBER)
+        rows = sorted(set((p["from"][1], p["to"][1]) for p in b.es[5:]))
+        self.assertEqual(len(rows), 4)
+        last = 0
+        for lo, hi in rows:
+            self.assertAlmostEqual(lo - last, TIMBER.width)
+            last = hi
+        self.assertEqual(last, 16)
+
     def test_dark_knot_and_light_mortar(self):
         n, s = read(
             "oak_planks",
@@ -236,6 +278,24 @@ class PlantsAndItems(unittest.TestCase):
 
 
 class Adjacency(unittest.TestCase):
+    def test_field_maps_are_cut_after_shading(self):
+        for tile in FIELDS:
+            d = {}
+            repeat_block(d, tile, tile)
+            path = ROOT + "30_field/" + tile + "/"
+            source = Image.fromarray(patch(tile))
+            reference = maps(path + "0.png", source, grove=True)
+            for suffix in ("_n.png", "_s.png"):
+                merged = Image.new("RGBA", source.size)
+                for j in range(9):
+                    raw = d[path + str(j) + suffix]
+                    merged.paste(Image.open(io.BytesIO(raw)), (j % 3 * 16, j // 3 * 16))
+                self.assertEqual(
+                    merged.tobytes(),
+                    Image.open(io.BytesIO(reference[path + "0" + suffix])).tobytes(),
+                    tile,
+                )
+
     def test_connected_grass(self):
         for edges in BLEED:
             m = edge_mask(edges, "grass", "grass_block")
