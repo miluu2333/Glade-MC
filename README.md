@@ -2,15 +2,65 @@
 
 <h1 align="center">林间微光 · Glade</h1>
 
-<p align="center">为 Minecraft Java 版 1.21.1 制作的像素资源包<br>立体工坊 · 双向红石读数 · 原创物品图标 · LabPBR 材质</p>
+<p align="center">Minecraft Java 版 1.21.1<br>原版配色 · 立体模型 · 金属反射 · LabPBR 表面细节</p>
 
-<p align="center"><a href="https://github.com/miluu2333/Glade-MC/releases/latest">下载资源包</a>　·　<a href="docs/BUILD.md">从源码构建</a>　·　<a href="docs/coverage.json">逐物品清单</a>　·　<a href="docs/EN.md">English</a></p>
+<p align="center"><a href="docs/SAMPLES.md">雕刻安装指南</a>　·　<a href="docs/BUILD.md">从源码构建</a>　·　<a href="CONTRIBUTING.md">接手开发</a>　·　<a href="https://github.com/miluu2333/Glade-MC/releases">历史发布</a>　·　<a href="docs/EN.md">English</a></p>
+
+## 2.3 雕刻 · Alpha 3
+
+**当前开发主线为 `main`，版本为 `2.3.0-alpha.3`。** [验收快照](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha3)保留了这一版的原始源码。后续改进请从最新的 `main` 新建分支，向 `main` 提交 PR。
+
+在主线上运行 `python build.py --client inputs/1.21.1.jar` 默认生成 **S1 公开独立版**。旧版林野仍可用 `--style grove` 构建，见 [2.2 安装指南](docs/GROVE.md)。
+
+甘蔗的折叶从茎节长出，紫水晶沿着附着面长出主晶和侧晶。门扇开合时，窗孔侧壁和铰链一起转动。箱子的木壳与锁扣分开处理，铁傀儡身上的藤蔓、铸铁和裂纹各有自己的粗糙度。
+
+第一次使用建议选 **S2 本机增强独立版**。在本机用 `--style carved-local` 生成一个 ZIP 即可。关闭光影能看到模型厚度。支持 LabPBR 的光影可读取表面凹凸和反光。主包的衔接范围仍是自然地表和五种同类砌体，玻璃、铜格栅、异种木板等功能可以单独选装。
+
+[主包与 19 个可选扩展](docs/SAMPLES.md) · [构建命令](docs/SAMPLES.md#构建) · [验证范围](docs/SAMPLES.md#验证范围) · [Alpha 2 源码](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha2)
+
+## 2.3 雕刻 · Alpha 2
+
+制图台上的地图从台面垂到两侧，海岸线绕过折角。弓、箭羽和靶纸分别挂在制箭台上。织布机有七道绕过横梁的经线，木桶的铁箍与木板各有自己的反光。
+
+[构建与安装方法](docs/CLOSEUPS.md) · [光影预设](examples/Glade-Unbound-23.txt) · [上一版源码](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha1)
+
+关掉光影仍可看到模型的厚度。主包内不含光影，红石读数可单独安装。
+
+### Alpha 1 的边界与木作
+
+![草地与泥土、石块、木板、铁块和工坊的交界](docs/carved-limits.png)
+
+沿着第二排从左往右看。泥土、石头、花岗岩接住草边，从橡木板起就能看到清楚的切边。跨材质过渡只用于自然地表，五种指定砌体各自延续同种砖的灰缝。
+
+![木桶的搭扣和工作台上独立的九块面板、手锤与锯齿](docs/carved-wood.png)
+
+Alpha 1 给 **75 个方块 ID** 配了分部件模型，包含共用造型的氧化、涂蜡变体。上面两张图均在关闭光影时拍摄。[Alpha 1 安装、衔接范围与实测](docs/CARVING.md)保留在这里。Alpha 2 加入滴水石锥后，共 **76 个方块 ID**，沿用相同的衔接范围。
+
+## 2.2 林野
+
+![秋桦、绒球葱与郁金香，草地过渡到木板小径](docs/grove-blooms.png)
+
+花丛有前后的层次，麦穗会随生长阶段变化。靠近木墙可以看见板缝凹进板面，木结仍留在表层。换个角度看，抛光金属、带釉陶瓦和风化铜的高光各不相同。
+
+第一次使用可选 **Grove 独立版**。习惯原色物品的玩家可选 **Grove Stack 组合版**，按[林野说明](docs/GROVE.md)安装四个配套模型包。上图为本地组合版的游戏实拍，启用了 Continuity 和单独安装的 Complementary Unbound。资源包本身不含光影。
+
+## [2.1 已发布版本](https://github.com/miluu2333/Glade-MC/releases/tag/v2.1.0) · 原色模型和独立绘制
+
+2.1 的本地原色组合保留原版色图。Glade 提供木板与砖缝的起伏、金属反光、工坊细节和钢轨等模型。物品、建筑与植物分别复用 [MB-3D](https://modrinth.com/resourcepack/mb3d-items-pack/version/1.6.0)、[Classic 3D](https://modrinth.com/resourcepack/classic-3d/version/kxAXta7M)、[3D Default](https://modrinth.com/resourcepack/3d-default/version/ii4vkhQ0) 和 [Vervada](https://modrinth.com/resourcepack/3d-plants/version/pm2leIDD)。这些项目各自保留原有署名与许可。配套模型可能自带局部纹理。
+
+实测 1,332 个非空物品，其中原本使用平面图标的 603 种均能解析到有厚度的模型。358 种沿用原版立体模型，63 种由游戏特殊渲染。详见[安装顺序、覆盖统计与测试边界](docs/STACK.md)。第三方包和本地生成的完整材质不会写进源码仓库。
+
+---
+
+## 2.0 已发布版本
+
+以下下载、图示和覆盖表对应 2.0 的独立绘制路线。2.1 的默认外观以原色立体组合为准。
 
 ![工作台上的手锯、凿出的炉口和深浅不同的书脊](docs/workbench.png)
 
 *开发版实机截图，使用 Stay True、Complementary Unbound 和本地生成的完整光影贴图。*
 
-## 先选一个版本
+### 先选一个版本
 
 | 使用环境 | 下载 | 启用顺序，从上往下 |
 | --- | --- | --- |
@@ -21,7 +71,7 @@
 
 物品图标、功能方块模型和红石数字在关闭光影时也能显示。使用 Stay True 时把树叶调到高品质。需要额外的连接纹理时，可另配兼容当前加载器的 [Continuity](https://modrinth.com/mod/continuity)。
 
-## 游戏里的变化
+### 游戏里的变化
 
 工作台侧面挂着立体工具，炉口向内凹，书架上的书脊有前后层次。打开背包还能看到宝石切面、金属镶边、床品上的星纹和潜影盒的锁饰。
 
@@ -35,7 +85,7 @@
 
 上图是适配版开发过程中的实机画面。树叶、花丛与作物变化来自独立安装的 [Stay True](https://www.curseforge.com/minecraft/texture-packs/stay-true)，光照来自 [Complementary Unbound](https://modrinth.com/shader/complementary-unbound)。截图中的开发版本和发布版在部分盔甲、箱子和物品边缘上有差异。
 
-## 覆盖范围
+### 覆盖范围
 
 构建器按 Java 版 1.21.1 注册表核对 **1,332 个非空物品 ID**。这里统计的是物品类型。药水效果、染色组合、地图内容、第三方模组和自定义皮肤不会被另算成新物品。
 

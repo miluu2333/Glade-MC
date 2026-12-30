@@ -144,9 +144,42 @@ def blur(q):
     ) * 0.125
 
 
-def pbr(name, im, animated=False):
+def curve_plates(normals, mask, layer):
+    """Bend each plate in its own UV rectangle, leaving neighbouring islands flat."""
+
+    def face(x, y, w, h, slope_x, slope_y):
+        u = np.linspace(-1, 1, w, dtype=np.float32)
+        v = np.linspace(1, -1, h, dtype=np.float32)
+        area = np.s_[:, y : y + h, x : x + w]
+        # Soft crown at the centre, faster falloff along the rolled metal rim.
+        for axis, tilt in enumerate((slope_x * u[None, :], slope_y * v[:, None])):
+            channel = normals[area][..., axis]
+            channel[:] = np.where(mask[area], channel + tilt, 128)
+
+    if layer == 1:
+        for x in (0, 8, 16, 24):
+            face(x, 8, 8, 8, 27, 21)
+        for x, w in ((16, 4), (20, 8), (28, 4), (32, 8)):
+            face(x, 20, w, 10, 29, 17)
+        for x in (40, 44, 48, 52):
+            face(x, 20, 4, 5, 31, 28)
+    for x in (0, 4, 8, 12):
+        if layer == 1:
+            face(x, 27, 4, 5, 23, 14)
+        else:
+            face(x, 20, 4, 12, 23, 12)
+
+
+def carved_key(path):
+    """A dye prefix selects a shade, never a light source. Keep real light_00 etc."""
+    return re.sub(r"/light_(blue|gray)(?=_|\.)", r"/\1", path)
+
+
+def pbr(name, im, animated=False, *, natural=False, grove=False, carved=False):
     w, h = im.size
     s = name.lower()
+    if carved:
+        s = carved_key(s)
     c = group(s)
     smooth, f0, por, depth, power = param[c]
     sprite = "/item/" in s
@@ -328,6 +361,33 @@ def pbr(name, im, animated=False):
         glow((l > 140) | (green > 125) & (blue > 125), np.minimum(184, l * 0.53))
     if "/armor/" in s and any(x in s for x in ("diamond", "chainmail", "iron", "netherite", "gold")):
         height = 221 + v * 19
+    # Treat worn armour as shaped plates. Preserve a wide range of roughness across materials.
+    worn = bool(match(s, r"/models/armor/(gold|iron|diamond|netherite)_layer_[12]\.png$"))
+    if worn:
+        gloss, fresnel = {
+            "gem": (215, 51),
+            "gold": (221, 231),
+            "iron": (183, 230),
+            "obsidian": (189, 233),
+        }[c]
+        paint(m, gloss + np.clip(v, -1, 1) * 10, fresnel, 0)
+    if c == "leaf" and "/glade/wheat_" in s:
+        paint(m, 47, 9, 77)
+    if c == "leaf" and "birch_leaves" in s:
+        paint(m, 61, 9, 91)
+    if sprite and "_sword" in s:
+        y, x = np.indices(m.shape[-2:])
+        grip = (x - y < -5) & (x + y >= 13)
+        paint(grip, 64, 10, 31)
+    if "redstone_lens" in s:
+        paint(m, 172, 21, 2)
+        if "lens_on" in s:
+            glow(m, 45 + l * 0.57)
+        else:
+            A.fill(255)
+    if "redstone_signal_" in s:
+        paint(m, 109, 12, 0)
+        glow(m & (l > 210), 32)
     if m.mean() < 0.975:
         edge = m & (
             (~np.roll(m, 1, -2)) | (~np.roll(m, -1, -2)) | (~np.roll(m, 1, -1)) | (~np.roll(m, -1, -1))
@@ -346,9 +406,25 @@ def pbr(name, im, animated=False):
             power = 0.49
         if entity:
             power = 0.33
+        if worn:
+            # Open UV edges must not cast a black bevel across the neighbouring face.
+            height = np.where(m, 231 + v * 14, 223)
+            power = 0.38
         pom = False
     else:
         pom = True
+    if natural or grove:
+        from optics import refine_surface
+
+        height, power = refine_surface(s, c, arr, m, v, height, power, R, G, B, A)
+    if grove:
+        from surfaces import response
+
+        height, power = response(s, arr, m, v, height, power, R, G, B, A)
+    if carved:
+        from workshop import component_response
+
+        height, power = component_response(s, arr, m, v, height, power, R, G, B, A)
     zh = np.clip(height, 55, 255)
     dx = (np.roll(zh, -1, -1) - np.roll(zh, 1, -1)) / 110 * power
     dy = (np.roll(zh, -1, -2) - np.roll(zh, 1, -2)) / 110 * power
@@ -360,6 +436,24 @@ def pbr(name, im, animated=False):
     N[..., 1] = np.where(m, 128 - dy * mag, 128)
     N[..., 2] = np.where(m, np.clip(254 - 1.03 * np.maximum(0, blur(zh) - zh), 164, 255), 255)
     N[..., 3] = np.where(m, zh, 255) if pom else 255
+    if worn and (w, h) == (64, 32):
+        curve_plates(N, m, 1 if "_layer_1." in s else 2)
+    if (natural or grove) and s.endswith("/entity/iron_golem/iron_golem.png"):
+        from optics import roll_iron
+
+        roll_iron(N, G)
+    if (natural or grove) and sprite and "_sword" in s and (w, h) == (16, 16) and "/mb3d/" not in s:
+        y, x = np.indices((h, w))
+        blade = m & (x - y >= 0)
+        slope = np.clip((x + y - 15.0) * 19, -32, 32)
+        N[..., 0] = np.where(blade, 128 + slope, N[..., 0])
+        N[..., 1] = np.where(blade, 128 - slope, N[..., 1])
+    if grove:
+        # The top of a crowned plate points up (LabPBR green < 128).
+        if worn or s.endswith("/entity/iron_golem/iron_golem.png"):
+            N[..., 1] = 256 - N[..., 1]
+        if sprite and "_sword" in s and (w, h) == (16, 16) and "/mb3d/" not in s:
+            N[..., 1] = np.where(blade, 128 + slope, N[..., 1])
     S[..., 0] = np.where(m, np.clip(R, 8, 251), 0)
     S[..., 1] = np.where(m, G, 10)
     S[..., 2] = np.where(m, B, 0)
@@ -367,10 +461,10 @@ def pbr(name, im, animated=False):
     return enc(N.reshape((h, w, 4))), enc(S.reshape((h, w, 4)))
 
 
-def maps(name, im, anim=None):
+def maps(name, im, anim=None, *, natural=False, grove=False, carved=False):
     key = name[:-4]
     outs = {}
-    for pref, b in zip(("_n", "_s"), pbr(name, im, bool(anim and "animation" in anim))):
+    for pref, b in zip(("_n", "_s"), pbr(name, im, bool(anim and "animation" in anim), natural=natural, grove=grove, carved=carved)):
         p = key + pref + ".png"
         outs[p] = b
         if anim and "animation" in anim:

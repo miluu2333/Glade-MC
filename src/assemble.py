@@ -10,13 +10,18 @@ from collections import Counter
 from PIL import Image, ImageDraw
 
 from blocks import build_blocks
+from circuits import circuits
 from compat import compatibility, redwire
+from tracks import tracks
 from gear import materials
 from joinery import joinery
+from kilns import kilns
 from local import ROOT, a, base, first, paths, savejson, src, st, ts, work
+from minerals import minerals
 from models import make_items
 from pbr import goodpath, group, jsbytes, maps, png
 from relief import refine
+from seasons import seasons
 from textiles import textiles
 
 
@@ -129,6 +134,7 @@ def target(n):
                 "bell/",
                 "enchanting_table_book",
                 "armorstand/",
+                "iron_golem/",
                 "lead_knot",
                 "end_crystal/",
             )
@@ -144,7 +150,7 @@ def target(n):
     return None
 
 
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 
 
 def manifest(overlay, full):
@@ -174,12 +180,16 @@ def export_zip(name, d):
             z.writestr(info, b, compress_type=zipfile.ZIP_DEFLATED, compresslevel=7)
 
 
-def bundle(full=False):
+def bundle(full=False, dual=False):
     overlay = bool(st)
     suffix = ("-StayTrue" if overlay else "") + ("-local" if full else "")
+    if dual:
+        suffix += "-dual"
     name = f"Glade-MC-{VERSION}{suffix}"
     target_path = work / (name + ".zip")
     d = {"pack.png": cover()}
+    minerals(d)
+    kilns(d)
     decor = build_blocks(d)
     details = make_items(d, decor)
     if len(details) != 1332:
@@ -189,7 +199,10 @@ def bundle(full=False):
     joinery(d, details)
     materials(d)
     ct = compatibility(d) if overlay else 0
-    redwire(d)
+    redwire(d, dual=dual)
+    circuits(d)
+    tracks(d)
+    seasons(d, overlay)
     meta = manifest(overlay, full)
     if overlay:
         overrides = [re.escape(n[len(a) :]) for n in sorted(d) if n.endswith(".properties")]
@@ -238,6 +251,7 @@ def bundle(full=False):
         "version": VERSION,
         "mode": "stay-true" if overlay else "standalone",
         "local_maps": full,
+        "signals": "dual" if dual else "single",
         "models": sorted(decor),
         "categories": dict(Counter(details.values())),
         "maps": dict(stats),

@@ -53,7 +53,7 @@ class PackTests(unittest.TestCase):
 
     def test_redstone(self):
         output = {}
-        redwire(output)
+        redwire(output, dual=True)
         rules = json.loads(output[local.a + "blockstates/redstone_wire.json"])["multipart"]
         self.assertEqual(redstone(rules), 1296)
         for k in range(16):

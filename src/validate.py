@@ -63,7 +63,8 @@ def refs(obj):
             yield from refs(x)
 
 
-def check(path, full=False):
+def check(path, full=False, *, profile="studio", layers=None):
+    layers = layers or {}
     with zipfile.ZipFile(path) as z:
         names = set(z.namelist())
         require(len(names) == len(z.infolist()) and z.testzip() is None, "ZIP consistency")
@@ -105,13 +106,34 @@ def check(path, full=False):
                 specs = group
             else:
                 require(specs == group, "Unpaired material maps")
+        trim_sources = {}
+        if full and profile == "extensions" and any(
+            p.startswith(local.ts + "trims/models/armor/") for p in specs
+        ):
+            from inlay import inventory
+
+            trim_sources = inventory()
+            require(set(trim_sources) == specs, "Incomplete or unregistered trim sprite")
+            require(not any(n.startswith(local.ts) and not n.endswith(("_s.png", "_n.png"))
+                            for n in names), "Trim colour override")
         for prefix in sorted(specs):
             source = prefix + ".png"
             normal = prefix + "_n.png"
             spec = prefix + "_s.png"
-            if source in names:
+            if prefix in trim_sources:
+                origin, _ = trim_sources[prefix]
+                require(origin in local.paths, origin)
+                with Image.open(io.BytesIO(local.src(origin))) as im:
+                    size = im.size
+                desc = {}
+            elif source in names:
                 size = dimensions[source]
                 desc = json.loads(z.read(source + ".mcmeta")) if source + ".mcmeta" in names else {}
+            elif source in layers:
+                require(full and profile == "grove-stack", source)
+                with Image.open(io.BytesIO(layers[source])) as im:
+                    size = im.size
+                desc = json.loads(layers.get(source + ".mcmeta", b"{}").decode("utf-8-sig"))
             else:
                 require(full and source in local.paths, source)
                 with Image.open(io.BytesIO(local.src(source))) as im:
@@ -127,8 +149,62 @@ def check(path, full=False):
                 side = json.loads(z.read(p + ".mcmeta")) if p + ".mcmeta" in names else {}
                 require(side.get("animation") == desc.get("animation"), p)
         sprites = {n for n in local.sets[1] if n.startswith(local.ts + "item/") and n.endswith(".png")}
-        require(len(sprites) == 605 and sprites <= names, "Incorrect vanilla item texture coverage")
+        require(len(sprites) == 605, "Unexpected 1.21.1 client")
+        if profile == "studio":
+            require(sprites <= names, "Incorrect vanilla item texture coverage")
+        elif profile in ("vanilla", "fusion"):
+            colours = {
+                n
+                for n in names
+                if n.startswith(local.a) and n.endswith(".png") and not n.endswith(("_n.png", "_s.png"))
+            }
+            allowed = set()
+            if profile == "fusion":
+                allowed.update(
+                    local.base + stem + ".png"
+                    for stem in ("birch_leaves", "birch_leaves_bushy", "birch_leaves_bushy1")
+                )
+                allowed.update(
+                    local.base + f"glade/wheat_{age}_{v}.png" for age in (6, 7) for v in range(5)
+                )
+                allowed.update(local.base + f"glade/petal_spray_{v}.png" for v in range(1, 5))
+            require(colours == allowed, ("Unexpected base colours", sorted(colours ^ allowed)[:10]))
+            require(
+                not any("/models/item/" in n for n in names), "Unexpected inventory or in-hand override"
+            )
+            require(all(n[:-4] in specs for n in sprites), "Missing item map")
+            require(
+                all(
+                    n[:-4] in specs
+                    for n in local.sets[1]
+                    if n.startswith(local.ts + "models/armor/") and n.endswith(".png")
+                ),
+                "Missing armour map",
+            )
+            require(
+                local.a + "blockstates/redstone_wire.json" not in names,
+                "Display rules belong to the add-on",
+            )
+        elif profile in ("grove","grove-stack"):
+            require(not any("/shaders/" in key or key.endswith(".glsl") for key in names), "Pack scope")
+            if profile=="grove":
+                require(sprites <= names, "Illustrated sprites missing")
+                for key, flags in meta().items():
+                    model = resolve(d,"item/"+key)
+                    if flags["customRenderer"]=="true":
+                        continue
+                    parts=model.get("elements",[])
+                    require(parts, "Missing geometry for "+key)
+            else:
+                require(not sprites & names, "Base inventory replacement in the stack")
+        elif profile not in ("signals", "minerals", "connections", "flow", "extensions"):
+            raise ValueError("Unknown validation profile")
         available = local.paths | names
+        if profile == "extensions":
+            # View a dependent layer exactly as the client would, above the
+            # generated foundation. Its own files always win.
+            available |= set(layers)
+            d = {k: v for k, v in layers.items() if k.endswith(".json")} | d
         todo = {"item/" + i for i in meta()} | {
             p[len(local.a + "models/") : -5] for p in d if p.startswith(local.a + "models/")
         }
@@ -145,7 +221,14 @@ def check(path, full=False):
             for part in m["graph"]:
                 require(entry(part) in available, f"Missing model: {name} → {part}")
             textures = m.get("textures", {})
-            lookups = {f["texture"] for el in m.get("elements", []) for f in el["faces"].values()}
+            # 1.21.1 also accepts bare face keys such as the "all" slot on heavy_core.
+            # Only face references use this convention, never the table values themselves.
+            lookups = {
+                ("#" + v if v in textures else v)
+                for el in m.get("elements", [])
+                for f in el["faces"].values()
+                for v in [f["texture"]]
+            }
             lookups.update(textures.values())
             for value in lookups:
                 tex = deref(textures, value)
@@ -158,11 +241,16 @@ def check(path, full=False):
                 )
             for override in m.get("overrides", []):
                 todo.add(override["model"])
-        states = redstone(json.loads(d[local.a + "blockstates/redstone_wire.json"])["multipart"])
+        states = (
+            redstone(json.loads(d[local.a + "blockstates/redstone_wire.json"])["multipart"])
+            if profile in ("studio", "signals")
+            else 0
+        )
         return {
             "registry": len(meta()),
             "models_checked": len(checked),
-            "item_images": len(sprites),
+            "item_images": len(sprites & names),
+            "item_pbr_pairs": sum(n[:-4] in specs for n in sprites),
             "map_pairs": len(specs),
             "redstone_states": states,
         }

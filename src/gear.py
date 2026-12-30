@@ -6,6 +6,7 @@ from PIL import Image
 from icons import Sprite, col, mix, seed
 from local import base, sets, ts
 from pbr import png
+from plates import PLATES, plate
 
 
 def armor_plate(k, layer):
@@ -70,7 +71,7 @@ def armor_plate(k, layer):
                 color(x + u, y + v, level)
 
     if layer == 1:
-        mat(8, 0, 24, 8)
+        mat(8, 0, 16, 8)
         roundbody(0, 8, 32, 8, [8, 16, 24, 32])
         for u in range(32):
             color(u, 8, 4)
@@ -99,7 +100,7 @@ def armor_plate(k, layer):
         if k == "turtle":
             return w, overlay
         # Torso, shoulder guards, bracers, boots and soles.
-        mat(20, 16, 36, 20)
+        mat(20, 16, 28, 20)
         roundbody(16, 20, 24, 11, [4, 12, 16, 24])
         for u in range(16, 40):
             if not chain or u % 2:
@@ -121,14 +122,12 @@ def armor_plate(k, layer):
             color(i, 29, 4, accent)
         for i in (21, 26, 33, 38):
             color(i, 21, 4, accent)
-        mat(44, 16, 52, 20)
+        mat(44, 16, 48, 20)
         roundbody(40, 20, 16, 5, [4, 8, 12, 16])
         for i in range(40, 56):
             color(i, 20, 4)
             color(i, 23, 2)
             color(i, 24, 1)
-            color(i, 27, 3)
-            color(i, 28, 1)
             if i % 4 == 1:
                 color(i, 23, 4, accent)
         roundbody(0, 26, 16, 6, [4, 8, 12, 16])
@@ -141,7 +140,6 @@ def armor_plate(k, layer):
                 color(i, 29, 4)
         color(5, 27, 4, accent)
     else:
-        mat(20, 16, 36, 20)
         roundbody(16, 28, 24, 4, [4, 12, 16, 24])
         mat(4, 16, 12, 20)
         roundbody(0, 20, 16, 12, [4, 8, 12, 16])
@@ -191,88 +189,17 @@ def shield(simple):
     return o.im
 
 
-def filigree(im, k, layer):
-    if k in ("chainmail", "leather", "turtle"):
-        return im
-    # A two-pixel turned hem, narrow chased lines and an enamel pin. Retain the original face opening.
-    im = im.resize((128, 64), Image.Resampling.NEAREST)
-    p = im.load()
-    gem = {"iron": "brass", "gold": "emerald", "diamond": "gold", "netherite": "amethyst"}[k]
-
-    def point(x, y, index, metal=None):
-        if p[x, y][3] > 0:
-            p[x, y] = (*col(metal or k, index), 255)
-
-    for y in range(1, 63):
-        for x in range(1, 127):
-            if p[x, y][3] == 0:
-                continue
-            v = p[x, y][:3]
-            lu = sum(v)
-            a, b = p[x - 1, y], p[x, y - 1]
-            if (a[3] and lu - sum(a[:3]) > 100) or (b[3] and lu - sum(b[:3]) > 101):
-                p[x, y] = (*mix(v, "fff6d4", 0.14), 255)
-            elif p[x, y + 1][3] and lu - sum(p[x, y + 1][:3]) > 160:
-                p[x, y] = (*mix(v, "130f24", 0.12), 255)
-    if layer == 1:
-        for i in range(8):
-            for x in (40 + i, 55 - i):
-                y = 45 + int(i * 0.61)
-                point(x, y + 1, 1)
-                point(x, y, 4)
-                point(x, y - 1, 3)
-                point(x, 54 + i // 4, 2)
-                point(x, 53 + i // 4, 4 if i in (1, 2) else 3)
-                if i in (1, 6):
-                    point(x, 54 + i // 4, 4, gem)
-            for x in (16 + i, 31 - i):
-                point(x, 19 - i // 5, 4)
-                point(x, 20 - i // 5, 2)
-                if i in (1, 6, 7):
-                    point(x, 17, 4, gem)
-        for u in (47, 48):
-            for v in range(46, 52):
-                point(u, v, 4 if v < 49 else 2, gem)
-            for side in [-1, 1]:
-                point(u + side, 48, 4, gem)
-                point(u + side, 49, 3, gem)
-            point(u, 47, 5)
-            point(u, 16, 5, gem)
-            point(u, 18, 4, gem)
-        for j in range(4):
-            for i in range(8):
-                u = j * 8 + i
-                point(u + 80, 46, 3, gem if i in (1, 6) else None)
-                point(u + 80, 47, 1)
-                point(u + 80, 48, 3)
-                point(u, 54, 2)
-                point(u, 55, 3, gem if i == 2 else None)
-    elif layer == 2:
-        for j in range(4):
-            for i in range(8):
-                u = j * 8 + i
-                y = 50 + int(min(i, 7 - i) * 0.55)
-                point(u, y, 4)
-                point(u, y + 1, 2)
-                point(u, 44, 2 if i > 0 else 4)
-                if i == 1 or i == 6:
-                    point(u, 45, 3, gem)
-        for u in range(32, 80):
-            point(u, 57, 1)
-            point(u, 59, 2)
-            if u % 8 == 2:
-                point(u, 58, 4, gem)
-    return im
-
-
 def materials(d):
     for k in ["chainmail", "iron", "diamond", "netherite", "gold", "leather", "turtle"]:
         for ly in (1, 2):
             if k == "turtle" and ly == 2:
                 continue
-            im, other = armor_plate(k, ly)
+            if k in PLATES:
+                im = plate(k, ly)
+            else:
+                im, other = armor_plate(k, ly)
             t = ts + "models/armor/" + k + "_layer_" + str(ly)
-            d[t + ".png"] = png(filigree(im, k, ly))
+            d[t + ".png"] = png(im)
             if k == "leather":
                 d[t + "_overlay.png"] = png(other)
     for i in (True, False):

@@ -294,29 +294,60 @@ class Sprite:
         self.im.alpha_composite(other.im if isinstance(other, Sprite) else other, (x, y))
 
 
+def sword(tier):
+    """A single ridge, polished bevels and different guards for each material."""
+    o = Sprite()
+    grip = "slate" if tier == "netherite" else "bark"
+    if tier == "wooden":
+        grip = "leather"
+    pin = {"diamond": "crystal", "netherite": "amethyst", "golden": "redstone"}.get(tier, "brass")
+    for x in range(1, 6):
+        y = 15 - x
+        o.pts(grip + ":0", x - 1, y, x, y + 1)
+        o.pts(grip + ":2", x + 1, y, x, y - 1)
+        o.dot(x, y, grip + ":4" if x % 2 else grip + ":3")
+    o.pts(tier + ":1", 0, 14, 1, 15, 2, 14, 1, 13)
+    o.pts(tier + ":4", 0, 13, 1, 14)
+    for x in range(6, 15):
+        y = 15 - x
+        o.pts(tier + ":1", x, y + 1, x + 1, y)
+        o.pts(tier + ":2", x - 1, y, x, y - 1)
+        o.dot(x, y, tier + ":3")
+        if 6 < x < 14:
+            o.dot(x - 1, y - 1, tier + ":4")
+            o.dot(x + 1, y + 1, tier + ":2")
+        if x in (8, 12, 13):
+            o.dot(x, y, tier + ":4")
+    o.pts(tier + ":4", 13, 1, 14, 1, 14, 0)
+    o.pts(tier + ":5", 10, 4, 12, 2, 13, 1)
+    o.dot(15, 0, tier + ":2")
+    if tier == "netherite":
+        o.L(tier + ":1", 7, 7, 12, 2)
+        o.pts(tier + ":5", 7, 6, 11, 2, 14, 0)
+    # A long swept guard on gem blades, a chisel end on stone and a straight cross on iron.
+    o.L(tier + ":0", 2, 7, 8, 13)
+    o.L(tier + ":2", 3, 7, 8, 12)
+    o.L(tier + ":4", 3, 6, 9, 12)
+    if tier in ("diamond", "netherite", "golden"):
+        o.pts(tier + ":2", 2, 6, 3, 5, 9, 13, 10, 12)
+        o.pts(tier + ":5", 3, 6, 4, 7, 8, 11, 9, 12)
+    if tier == "netherite":
+        o.pts(tier + ":1", 3, 4, 4, 5, 10, 11, 11, 12)
+    if tier in ("wooden", "stone"):
+        o.pts(grip + ":3", 3, 7, 7, 11, 4, 8)
+    o.pts(tier + ":1", 4, 9, 5, 10, 6, 9)
+    o.dot(5, 9, pin + ":4")
+    o.dot(5, 8, pin + ":5")
+    return o.im
+
+
 def tool(n):
     a, b = n.split("_")
     o = Sprite()
     h = "bark" if a != "netherite" else "slate"
     trim = "brass" if a in ("wooden", "stone") else "gold" if a != "golden" else "copper"
     if b == "sword":
-        o.rod(h, 2, 13, 6, 9, w=2)
-        o.L(h + ":1", 3, 13, 6, 10)
-        o.poly(a, 5, 9, 12, 2, 14, 1, 14, 4, 7, 11)
-        o.L(a + ":1", 7, 10, 13, 4)
-        o.L(a + ":2", 7, 9, 13, 3)
-        o.L(a + ":4", 6, 9, 13, 2)
-        o.pts(a + ":5", 12, 2, 13, 2, 10, 5, 6, 8)
-        o.L(a + ":0", 3, 7, 8, 12)
-        o.L(a + ":2", 3, 6, 3, 7, 8, 12, 9, 12)
-        o.pts(a + ":4", 4, 7, 7, 10, 8, 11, 9, 11)
-        o.pts(trim + ":4", 5, 9, 6, 10)
-        o.dot(6, 9, trim + ":5")
-        o.L(h + ":4", 2, 13, 4, 11)
-        o.pts(trim + ":2", 1, 13, 2, 14, 2, 13)
-        o.dot(1, 14, a + ":4")
-        if a == "netherite":
-            o.pts("amethyst:4", 6, 9, 10, 6, 11, 5)
+        return sword(a)
     else:
         o.rod(h, 2, 13, 12, 3, w=2)
         o.L(h + ":2", 2, 14, 12, 4)

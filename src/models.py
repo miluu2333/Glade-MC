@@ -120,6 +120,11 @@ def toolgeo(n, im):
         np.roll(valid, 1, 0) & np.roll(valid, -1, 0) & np.roll(valid, 1, 1) & np.roll(valid, -1, 1)
     )
     q = np.where(valid, np.where(halo, 1, np.where(val > 145, 3, 2)), 0)
+    if n.endswith("_sword"):
+        ygrid, xgrid = np.indices(valid.shape)
+        # Layer the fuller, cutting edge and guard separately from the leather grip.
+        q = np.where(valid & (xgrid - ygrid > -2), np.clip(3 - np.abs(xgrid + ygrid - 15), 1, 3), q)
+        q = np.where(valid & (xgrid - ygrid >= -5) & (xgrid - ygrid <= -3), 4, q)
     elems = []
     seen = np.zeros_like(valid)
     for y in range(16):
@@ -134,7 +139,7 @@ def toolgeo(n, im):
             while v < 16 and (q[v, x:u] == tier).all() and not seen[v, x:u].any():
                 v += 1
             seen[y:v, x:u] = True
-            z = [0, 0.43 + added * 0.6, 0.80 + added, 0.99 + added * 1.25][tier]
+            z = [0, 0.43 + added * 0.6, 0.80 + added, 0.99 + added * 1.25, 1.46][tier]
             if weapon and x < 6 and y > 9:
                 z *= 0.8
             uv = {
@@ -277,6 +282,22 @@ def make_items(d, decor):
         path = entry(pname)
         bm = orig(path)
         model = resolve(d, pname)
+        if n in ("bow", "crossbow"):
+            # Preserve all predicate thresholds and attach matching geometry for every draw state.
+            variants = [pname] + [v["model"].removeprefix("minecraft:") for v in bm["overrides"]]
+            for variant in variants:
+                tex = variant.split("/")[-1]
+                if tex == "crossbow":
+                    tex = "crossbow_standby"
+                geom = toolgeo(tex, items[tex])
+                for key, transform in model["display"].items():
+                    if "person_" in key:
+                        geom["display"][key] = transform
+                if variant == pname:
+                    geom["overrides"] = bm["overrides"]
+                d[entry(variant)] = jsbytes(geom)
+            statuses[n] = "原创图标与立体模型"
+            continue
         if n == "trident":
             statuses[n] = "三叉戟图标与手持材质"
             continue

@@ -178,7 +178,7 @@ def furnace(d, n):
     p = b.panel
     s = n.removesuffix("_on")
     if s == "furnace":
-        b.recess(f, [(3, 4, 13, 7, 2.45), (3, 11, 13, 15, 1.72)])
+        b.recess(f, [(3, 4, 13, 7, 2.45), (3, 11, 13, 15, 1.30)])
         for y in (7, 15):
             p(f, 2.5, y, 13.5, y + 0.6, -0.52, 0, "iron_rim", "steel_dark")
         for x in (2.2, 13.8):
@@ -186,9 +186,9 @@ def furnace(d, n):
         for x in (4.6, 7.8, 11):
             p(f, x, 13.75, x + 0.4, 15, -0.04, 1.5, "steel_dark")
     elif s == "blast_furnace":
-        b.recess(f, [(4, 7, 12, 12, 2.3)])
+        b.recess(f, [(4, 7, 12, 12, 1.55)])
         b.rim(f, 3.2, 6.1, 12.8, 12.9, 0.78, -0.7, "iron_rim")
-        for x in (4.7, 6.8, 8.9, 11):
+        for x in (5.7, 7.7, 9.7):
             p(f, x, 6.84, x + 0.55, 12.2, -0.23, 0.38, "steel_dark", "iron_rim")
         for x in (2.5, 13.5):
             for y in (2.45, 13.5):
@@ -398,6 +398,15 @@ def cabinet(d, n):
                 shade=False,
             )
         )
+        # The saw sprite covers its faces. A stepped steel spine and teeth give it an edge-on profile.
+        for x, y, end in ((1.2, 9, 11), (2, 11, 13), (3.4, 13, 14), (5, 14, 15)):
+            b.es.append(box([x, y, 7.82], [16 - x, end, 8.18], b.hw("steel_dark")))
+        for x, y in ((1.5, 11), (3, 13), (4.5, 14), (6.5, 15)):
+            for left in (x, 15 - x):
+                b.es.append(box([left, y - 0.12, 7.75], [left + 1, y + 0.68, 8.25], b.hw("iron_rim")))
+        for x in (0.2, 13.8):
+            for z in (0.2, 13.8):
+                p("up", x, z, x + 2, z + 2, 6.62, 7, "walnut_wood")
         for z in (6.23, 8.59):
             p("up", 0.5, z, 15.5, z + 1.2, 6.64, 7, "iron_rim", "steel_dark")
         for f in HORIZ:
