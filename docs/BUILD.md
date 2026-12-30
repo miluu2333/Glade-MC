@@ -2,6 +2,12 @@
 
 [返回首页](../README.md) · [2.1 依赖和启用顺序](STACK.md) · [已发布的 2.0](https://github.com/miluu2333/Glade-MC/releases/tag/v2.0.0)
 
+## 2.3 雕刻 · Alpha 3
+
+准备 Python 3.12、下方列出的依赖和本机 Java 版 1.21.1 客户端文件。执行 `python build.py --client inputs/1.21.1.jar --style carved-local --out dist/a3` 生成 S2 本机增强独立版。单独启用生成的 ZIP 即可。使用组合版时，需另行准备四个底包。
+
+[主包、扩展构建与叠放顺序](SAMPLES.md) · [Alpha 2 源码](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha2) · [Alpha 2 说明](CLOSEUPS.md)
+
 ## 2.3 雕刻 · Alpha 1
 
 先按下方步骤准备 Python 和 Java 1.21.1 客户端文件。使用 `--style carved` 单独生成新版。组合包改用 `--style carved-stack` 和专用的 `--plants-only` 适配结果，详见[雕刻版安装与验证](CARVING.md)。将两个版本的输入目录分开，避免混入旧版草地过渡。

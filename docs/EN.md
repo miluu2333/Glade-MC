@@ -2,6 +2,14 @@
 
 Glade is an offline resource pack builder for Minecraft Java Edition 1.21.1.
 
+## 2.3 Carved · Alpha 3
+
+Start with **S2** for an independent pack with locally computed surface maps. Run `python build.py --client inputs/1.21.1.jar --style carved-local --out dist/a3` and enable the resulting ZIP. The pack includes articulated doors, crystal tips, folded sugar cane leaves and growing crops. Geometry works with shaders off. A separate LabPBR shader can read the surface maps for wood, hardware, worn iron and armor.
+
+The [pack guide](SAMPLES.md) lists all four main builds and 19 optional packs. Pick one main build. Put add-ons above it, with P4 above P3 and P3 above P2. Choose at most one glass finish, one signal display and one ore treatment. Extra connections use Continuity. By default, only natural terrain and five types of like masonry have connection rules. Keep locally computed packs and third-party dependencies on your own machine.
+
+The [build checksums](carved-alpha3.sha256) cover 23 ZIP files. Alpha 3 fixes glowing light blue and light gray surfaces, separates iron straps from hanging sign boards and keeps fabric patterns on the textile layer. See the [night measurements](SAMPLES.md#夜间对照) for the shader setup and its limitations.
+
 ## 2.3 Carved · Alpha 2
 
 The [close-up guide](CLOSEUPS.md) covers 76 block IDs, including ten pointed dripstone variants. The loom has seven bent warp threads. The cartography table carries a map that folds over two sides. The six chiseled bookshelf slots, brewing stand sockets and cauldron levels follow the game state. Eight bottle items have separate models. On the stand, bottle positions update while the liquid keeps a fixed color.

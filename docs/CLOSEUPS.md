@@ -1,5 +1,7 @@
 # 雕刻 · Alpha 2
 
+本页保留第二版的构建方式和验证记录。复现这版请使用 [Alpha 2 源码快照](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha2)。当前版本见 [Alpha 3 安装与选项](SAMPLES.md)。
+
 [首页](../README.md) · [Alpha 1 安装与底包准备](CARVING.md) · [来源与许可](NOTICE.md)
 
 面向 Minecraft Java 版 1.21.1。参考[零雾05_Fogg05 的公开演示](https://www.bilibili.com/video/BV1UJn2zmEWh/)中工位和器具的分件方式。模型、零件贴图与材质参数由本项目生成。视频、第三方资源、光影和本机派生文件均不随源码分发。

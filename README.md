@@ -6,6 +6,14 @@
 
 <p align="center"><a href="docs/GROVE.md">林野安装指南</a>　·　<a href="docs/BUILD.md">从源码构建</a>　·　<a href="https://github.com/miluu2333/Glade-MC/releases">全部版本</a>　·　<a href="docs/EN.md">English</a></p>
 
+## 2.3 雕刻 · Alpha 3
+
+甘蔗的折叶从茎节长出，紫水晶沿着附着面长出主晶和侧晶。门扇开合时，窗孔侧壁和铰链一起转动。箱子的木壳与锁扣分开处理，铁傀儡身上的藤蔓、铸铁和裂纹各有自己的粗糙度。
+
+第一次使用建议选 **S2 本机增强独立版**。在本机用 `--style carved-local` 生成一个 ZIP 即可。关闭光影能看到模型厚度。支持 LabPBR 的光影可读取表面凹凸和反光。主包的衔接范围仍是自然地表和五种同类砌体，玻璃、铜格栅、异种木板等功能可以单独选装。
+
+[主包与 19 个可选扩展](docs/SAMPLES.md) · [构建命令](docs/SAMPLES.md#构建) · [验证范围](docs/SAMPLES.md#验证范围) · [Alpha 2 源码](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha2)
+
 ## 2.3 雕刻 · Alpha 2
 
 制图台上的地图从台面垂到两侧，海岸线绕过折角。弓、箭羽和靶纸分别挂在制箭台上。织布机有七道绕过横梁的经线，木桶的铁箍与木板各有自己的反光。
