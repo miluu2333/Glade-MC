@@ -16,7 +16,8 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from connections import BORDERS, PREFIX, PATINA
 from courses import PLANKS, seam_mask
-from glazing import glass, pane_body, panes, GLASS, WINDS, grates, lamps
+from glazing import glass, pane_body, panes, GLASS, WINDS, lamps
+from fretwork import grates, hole, returns, SIZE, DEPTH, wall
 from kiln import kiln
 from local import a, base
 from models import entry, resolve
@@ -215,6 +216,38 @@ class Seams(unittest.TestCase):
             key = kind + "copper_grate"
             self.assertEqual(p["matchBlocks"].split(), [key, "waxed_" + key])
             self.assertEqual(p["connect"], "tile")
+
+    def test_perforations_are_open_front_to_back_in_every_ctm_state(self):
+        data = {}
+        grates(data)
+        open_pixels = np.array([[hole(x, y) for x in range(SIZE)] for y in range(SIZE)])
+        self.assertTrue(0 < DEPTH < 16 / SIZE)
+        self.assertEqual(int(open_pixels.sum()), 512)
+        for kind in PATINA:
+            key = kind + "copper_grate"
+            model = json.loads(data[entry("block/" + key)])
+            self.assertEqual(len(model["elements"]), 199)
+            names = [base + key + ".png", base + "glazing/" + key + "_rear.png"] + [
+                PREFIX + key + "/" + str(k) + ".png" for k in range(47)
+            ]
+            for name in names:
+                self.assertTrue(
+                    np.array_equal(raster(data[name])[..., 3] == 0, open_pixels)
+                )
+            for el in model["elements"][1:]:
+                self.assertEqual(len(el["faces"]), 1)
+                self.assertIn("cullface", next(iter(el["faces"].values())))
+        for cut, sign, rows in returns():
+            self.assertEqual(
+                rows,
+                tuple(np.flatnonzero(open_pixels[:, cut - 1] ^ open_pixels[:, cut])),
+            )
+            self.assertTrue(all(bool(open_pixels[y, cut]) == (sign == 1) for y in rows))
+            for vertical in (True, False):
+                mask = np.array(wall("a68144", rows, vertical))[..., 3] > 0
+                self.assertEqual(
+                    tuple(np.flatnonzero(mask.any(axis=1 if vertical else 0))), rows
+                )
 
     def test_wood_is_scoped_and_not_applied_twice(self):
         d = {}

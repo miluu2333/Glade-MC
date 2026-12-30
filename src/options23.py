@@ -17,7 +17,8 @@ from contacts import fringe, link
 from courses import PLANKS
 from fittings import panels
 from flow import flow
-from glazing import glass, grates, lamps, panes
+from glazing import glass, lamps, panes
+from fretwork import grates
 from grove import CARVED_VERSION, digest
 from inlay import trims
 from kiln import kiln
@@ -221,7 +222,7 @@ def build_options():
     for option in OPTIONS:
         d = {}
         art(d, option)
-        requirements = ["优先级 " + str(option.priority)]
+        requirements = ["P" + str(option.priority)]
         if option.family == "glass":
             requirements.append("三选一")
         if option.family == "ore":
@@ -229,6 +230,7 @@ def build_options():
         if option.continuity:
             requirements.append("Continuity")
         if option.client:
+            requirements.append("LabPBR")
             requirements.append("仅本机")
         d["pack.mcmeta"] = jsbytes(
             {

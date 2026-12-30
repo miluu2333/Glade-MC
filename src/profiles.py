@@ -119,8 +119,13 @@ def package(style, dual=False, *, carved=False):
     path = local.work / f"Glade-MC-{version}-{suffix}.zip"
     meta = manifest(False, natural)
     if carved:
-        meta["pack"]["description"][1]["text"] = "红石与音符 · " + ("双向" if dual else "单向") + "  2.3 A3"
-        title = "优先级 3 · 二选一 · 放在雕刻版上方"
+        heading = "红石与音符 · " + ("双向" if dual else "单向")
+        meta["pack"]["description"] = [
+            "",
+            {"text": heading + "  2.3 A3", "color": "gold", "bold": True},
+            {"text": "", "color": "aqua"},
+        ]
+        title = "P3 · 二选一 · 置于主包上方"
     meta["pack"]["description"][-1]["text"] = "\n" + title
     d["pack.mcmeta"] = jsbytes(meta)
     d["pack.png"] = cover()

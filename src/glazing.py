@@ -5,7 +5,7 @@ from itertools import product
 
 from PIL import Image, ImageDraw
 
-from connections import BORDERS, DYES, PATINA, connected, marked, tint, PREFIX
+from connections import BORDERS, DYES, marked, tint, PREFIX
 from contacts import link
 from local import base
 from models import box
@@ -73,15 +73,6 @@ def glass(d, finish):
                             ),
                         )
             d[path + str(i) + ".png"] = png(im)
-
-
-def grates(d):
-    for kind, colour in PATINA.items():
-        name = kind + "copper_grate"
-        connected(d, name, colour, True)
-        # Wax changes the block ID but not the metal finish. Same finish = same sprite.
-        path = PREFIX + name + "/link.properties"
-        d[path] = d[path].replace(b"connect=block", b"connect=tile")
 
 
 def lamps(d):

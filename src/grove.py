@@ -119,7 +119,7 @@ def descriptor(style, private, *, carved=False):
                 "color": "gold",
                 "bold": True,
             },
-            {"text": "\n2.3 A3 · Java 1.21.1 · 优先级 0", "color": "aqua"},
+            {"text": "\nP0 · Java 1.21.1 · 2.3 A3", "color": "aqua"},
         ]
     if style == "grove-stack":
         desc["filter"] = {
