@@ -2,6 +2,10 @@
 
 Glade is an offline resource pack builder for Minecraft Java Edition 1.21.1.
 
+## 2.3 Carved · Alpha 1
+
+Use `--style carved` for a single ZIP. The [Carved guide](CARVING.md) also covers `--style carved-stack` and its separate `--plants-only` adapter. Use one main pack at a time. This build adds component models for 75 block IDs, including shared copper variants. Natural terrain has a 32-block allowlist. Only matching bricks, stone bricks, mossy stone bricks, deepslate bricks and mud bricks continue their mortar lines. Wood, metal, glass and workstations keep clean edges. The comparison views use the Java 1.21.1 client block renderer with shaders disabled.
+
 ## 2.2 Grove
 
 `--style grove` is the default standalone edition. It adds physical plank joints, tiered flowers, wheat, foliage and solid inventory items. Install just its ZIP. Dynamic connections require a CTM implementation such as Continuity. Material maps require a compatible LabPBR renderer. No shaders ship with the pack.

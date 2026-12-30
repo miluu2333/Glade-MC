@@ -2,6 +2,10 @@
 
 [返回首页](../README.md) · [2.1 依赖和启用顺序](STACK.md) · [已发布的 2.0](https://github.com/miluu2333/Glade-MC/releases/tag/v2.0.0)
 
+## 2.3 雕刻 · Alpha 1
+
+先按下方步骤准备 Python 和 Java 1.21.1 客户端文件。使用 `--style carved` 单独生成新版。组合包改用 `--style carved-stack` 和专用的 `--plants-only` 适配结果，详见[雕刻版安装与验证](CARVING.md)。将两个版本的输入目录分开，避免混入旧版草地过渡。
+
 ## 2.2 林野
 
 默认构建独立版。Python 3.11 或以上，建议使用 3.12。下载、验证、组合版的准备步骤和各类输出见[林野指南](GROVE.md)。

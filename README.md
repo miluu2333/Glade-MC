@@ -6,6 +6,16 @@
 
 <p align="center"><a href="docs/GROVE.md">林野安装指南</a>　·　<a href="docs/BUILD.md">从源码构建</a>　·　<a href="https://github.com/miluu2333/Glade-MC/releases">全部版本</a>　·　<a href="docs/EN.md">English</a></p>
 
+## 2.3 雕刻 · 试用版
+
+![草地与泥土、石块、木板、铁块和工坊的交界](docs/carved-limits.png)
+
+沿着第二排从左往右看。泥土、石头、花岗岩接住草边，从橡木板起就能看到清楚的切边。跨材质过渡只用于自然地表，五种指定砌体各自延续同种砖的灰缝。
+
+![木桶的搭扣和工作台上独立的九块面板、手锤与锯齿](docs/carved-wood.png)
+
+这一轮给 **75 个方块 ID** 配了分部件模型，包含共用造型的氧化、涂蜡变体。两张图均出自 Java 1.21.1 客户端的固定场景，光影关闭。试用请看[雕刻版安装、衔接范围与实测](docs/CARVING.md)。默认构建和旧版归档仍然保留。
+
 ## 2.2 林野
 
 ![秋桦、绒球葱与郁金香，草地过渡到木板小径](docs/grove-blooms.png)
