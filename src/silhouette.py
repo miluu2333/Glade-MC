@@ -83,7 +83,13 @@ def verify_models(pack, ledger):
             try:
                 validate_shell(model, solid=solid)
                 if solid:
-                    gaps = oblique(model)
+                    # The geometry must also stand up without the raster backstop.
+                    shell = (
+                        {**model, "elements": model["elements"][:-1]}
+                        if row["components"].get("interior core")
+                        else model
+                    )
+                    gaps = oblique(shell)
                     if any(gaps):
                         raise ValueError(("oblique gaps", gaps))
             except ValueError as exc:

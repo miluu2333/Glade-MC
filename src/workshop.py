@@ -11,6 +11,9 @@ from surfaces import FINISH
 from terrain import natural_contacts
 from trades import stations
 from bookcase import shelves
+from fireboxes import OVENS, ovens, cutter
+
+FIRES = tuple(k + "_" for k in OVENS) + ("stonecutter_",)
 
 TIMBER = (
     "barrel_",
@@ -31,12 +34,16 @@ def carve(d, ledger):
     bench(d, ledger)
     stations(d, ledger)
     shelves(d, ledger)
+    ovens(d, ledger)
+    cutter(d, ledger)
     states = natural_contacts(d)
     for name, meta in states.items():
         ref = name.removeprefix("waxed_")
         if ref in ledger:
             meta["models"] = [ref]
     states["barrel"]["models"].append("barrel_open")
+    for key in OVENS:
+        states[key]["models"].append(key + "_on")
     states["chiseled_bookshelf"]["models"].extend(
         k for k in ledger if k.startswith("chiseled_bookshelf_occupied_slot_")
     )
@@ -48,7 +55,7 @@ def layout_source(path):
     if not path.startswith(base) or path + ".mcmeta" in paths:
         return
     key = path[len(base) : -4]
-    if key in METALS or key.startswith(TIMBER):
+    if key in METALS or key.startswith(TIMBER + FIRES):
         colour = (
             (79, 151, 126)
             if key.startswith(("weathered_", "oxidized_"))
@@ -63,6 +70,14 @@ def material_label(path, default):
     key = path[len(base) : -4]
     if key.startswith(STOCK_PATH):
         return STOCK[key[len(STOCK_PATH) :]][1]
+    if key.startswith("smoker_"):
+        return "cedar + iron + fireclay"
+    if key.startswith("blast_furnace_"):
+        return "cast iron + refractory"
+    if key.startswith("furnace_"):
+        return "refractory"
+    if key.startswith("stonecutter_"):
+        return "stone + steel"
     if key in ("barrel_side", "barrel_top"):
         return "oak + wrought iron"
     if key.startswith("smithing_table_"):
@@ -93,7 +108,7 @@ def component_response(s, arr, m, v, height, power, R, G, B, A):
     if not s.startswith(base):
         return height, power
     key = s[len(base) : -4]
-    if not (key.startswith((STOCK_PATH,) + TIMBER) or key in METALS):
+    if not (key.startswith((STOCK_PATH,) + TIMBER + FIRES) or key in METALS):
         return height, power
     pixel = np.clip(v, -1, 1)
     A.fill(255)
@@ -130,6 +145,42 @@ def component_response(s, arr, m, v, height, power, R, G, B, A):
     y, x = np.indices((h, w))
     u, t = x * 16 // w, y * 16 // h
     paint("cut wood")
+    if key.startswith(FIRES):
+        paint("dressed stone")
+        if key.startswith("blast_furnace_"):
+            paint("cast")
+            if "front" in key:
+                paint("coal", np.isin(u, (6, 8, 10)) & (t >= 8) & (t < 12))
+                paint("steel", (u >= 4) & (u < 12) & (t == 7))
+        if key.startswith("smoker_"):
+            if "side" in key:
+                paint("cut wood", (u < 2) | (u > 13) | np.isin(t, (1, 2, 9, 10)))
+            if "front" in key:
+                paint("cut wood", (u < 2) | (u > 13))
+                paint("cast", (u >= 2) & (u <= 13) & (t >= 8) & (t <= 14))
+            if key.endswith("_top"):
+                paint("end grain", ((u < 2) | (u >= 14)) & ((t < 2) | (t >= 14)))
+        if key.startswith("stonecutter_"):
+            if key.endswith("_saw"):
+                paint("steel")
+            elif key.endswith("_top"):
+                paint("cut wood", ((u < 3) | (u >= 13)) & ((t < 3) | (t >= 13)))
+        if key.endswith("_front_on"):
+            # Only glowing embers inside the opening. Never illuminate posts,
+            # bright metal edges or the warm pixels on the smoker's wood.
+            red, green, blue = arr[..., 0], arr[..., 1], arr[..., 2]
+            if key.startswith("blast_"):
+                slot = np.isin(u, (6, 8, 10)) & (t >= 8) & (t < 12)
+            elif key.startswith("smoker"):
+                slot = ((t >= 4) & (t < 8) & (u >= 5) & (u < 12)) | (
+                    (t >= 9) & (t < 15) & (u >= 2) & (u < 14)
+                )
+            else:
+                slot = (t >= 11) & (u >= 3) & (u < 13)
+            heat = slot & (red >= 125) & (red > blue * 1.5) & (red > green * 0.96)
+            paint("coal", heat)
+            A[:] = np.where(heat, np.clip(28 + green * 0.61, 32, 186), 255)
+        return 247 + pixel * 1.13, 0.21
     if key == "barrel_side":
         paint("cast", np.isin(t, (3, 4, 11, 12)))
     if key == "barrel_top":

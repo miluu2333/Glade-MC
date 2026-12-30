@@ -16,6 +16,7 @@ from connections import BORDERS
 from contacts import FIELDS, ROOT, fringe, full_faces, link, repeat_block
 from courses import LAYOUTS
 from pbr import png
+from shore import contact_pixels
 
 TURF = ("snow_block", "grass_block", "moss_block", "podzol", "mycelium")
 SOIL = (
@@ -204,7 +205,7 @@ def natural_contacts(d, shapes=None):
             return
         if not ({source} | targets) <= TERRAIN:
             raise ValueError(source)
-        fringe(d, source, targets, kind, faces, level)
+        fringe(d, source, targets, kind, faces, level, draw=contact_pixels)
         for name in {source} | targets:
             notes[name].add("natural ground")
 

@@ -256,7 +256,7 @@ def edge_mask(edges, kind, key):
     return mask
 
 
-def fringe(d, key, targets, kind, faces="all", priority=15):
+def fringe(d, key, targets, kind, faces="all", priority=15, *, draw=None):
     targets = sorted(set(targets) - {key})
     if not targets:
         return
@@ -274,6 +274,9 @@ def fringe(d, key, targets, kind, faces="all", priority=15):
     link(d, path, "overlay", "0-16", options)
     rgb = patch(tile)[:16, :16]
     for i, edges in enumerate(BLEED):
+        if draw is not None:
+            d[path + str(i) + ".png"] = png(Image.fromarray(draw(key, edges, rgb)))
+            continue
         m = edge_mask(edges, kind, key)
         z = np.zeros((16, 16, 4), dtype="uint8")
         z[m, :3] = rgb[m]

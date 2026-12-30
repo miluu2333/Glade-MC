@@ -13,6 +13,8 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from courses import LAYOUTS
+from connections import BLEED
+from shore import KINDS, contact_pixels
 from grove import descriptor
 from local import a
 from models import entry
@@ -85,6 +87,20 @@ class TransitionTests(unittest.TestCase):
             item = json.loads(self.d[entry("item/" + name)])
             self.assertEqual(states["variants"][""]["model"], "block/" + name)
             self.assertEqual(item["parent"], "block/" + name)
+
+    def test_contact_pixel_contours_never_paint_the_centre(self):
+        rgb = np.full((16, 16, 3), 124, dtype=np.uint8)
+        for name in KINDS:
+            self.assertIn(name, TERRAIN)
+            for shape in BLEED:
+                band = contact_pixels(name, shape, rgb)
+                self.assertFalse(band[5:-5, 5:-5, 3].any(), (name, shape))
+                self.assertTrue(band[..., 3].any())
+                self.assertEqual(set(np.unique(band[..., 3])), {0, 255})
+            left = contact_pixels(name, "l", rgb)[..., 3]
+            both = contact_pixels(name, "lr", rgb)[..., 3]
+            self.assertTrue(np.array_equal(left[:, :8], both[:, :8]))
+            self.assertFalse(left[:, 5:].any())
 
     def test_finished_pack_and_legacy_overlay_filter(self):
         desc = descriptor("grove-stack", True, carved=True)

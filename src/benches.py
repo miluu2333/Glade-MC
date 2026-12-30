@@ -32,6 +32,8 @@ STOCK = {
     "birch_lath": ("826437 a48a5d cbb478 dac88d e9d79b", "cut wood"),
     "ironwood": ("150e0a 27170e 3e2917 51391f 604728", "cut wood"),
     "blued_steel": ("14151a 202226 32333b 393b45 505064", "cast"),
+    "fireclay": ("1f1b19 2f2b28 49413c 584e46 71645b", "fired brick"),
+    "slag": ("0c0e0f 171819 202020 28282a 393839", "coal"),
     "wax_seal": ("4e1818 7b241a 943127 b54230 ca503c", "resin"),
     "map_ink": ("544423 664e2f 877246 a29255 b79e57", "paper"),
     "sea_ink": ("192066 29279a 3a3ab7 444ac3 5166bf", "paper"),

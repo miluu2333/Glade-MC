@@ -9,7 +9,7 @@ from collections import Counter
 import math
 
 from blocks import Builder, pos, oppo
-from returns import exposed
+from returns import exposed, AXES
 from models import DIRS, entry, box
 from pbr import jsbytes
 
@@ -175,12 +175,43 @@ class Carving(Builder):
                     max(outer, inner),
                     material,
                     uv,
-                    walls="lrtb" if inner<0 else ws + vs,
+                    walls="lrtb" if inner < 0 else ws + vs,
                 )
         return inset(rect, w), inner
 
-    def finish(self, d, ledger):
+    def support(self):
+        """Fit a single interior block behind the deepest cut on each side.
+
+        A T junction between a long edge and two short ones is not guaranteed
+        to round to the same raster sample in every view. An inner core keeps
+        isolated subpixel gaps from exposing the sky. Never close an insert.
+        """
+        cuts = {}
+        for e in self.es:
+            for f, face in e["faces"].items():
+                if face.get("cullface") != f:
+                    continue
+                axis, sign = AXES[f][0]
+                z = 16 - e["from"][axis] if sign > 0 else e["to"][axis]
+                cuts[f] = max(cuts.get(f, 0), z)
+        if len(cuts) != 6:
+            return
+        lo, hi = [0] * 3, [16] * 3
+        for f, depth in cuts.items():
+            axis, sign = AXES[f][0]
+            if sign > 0:
+                hi[axis] = round(16 - depth - 0.02, 5)
+            else:
+                lo[axis] = round(depth + 0.02, 5)
+        if any(a >= b for a, b in zip(lo, hi)):
+            raise ValueError((self.name, lo, hi))
+        self.es.append(box(lo, hi, {f: "#" + f for f in DIRS}, uv=FULL, cull=True))
+        self.parts["interior core"] += 1
+
+    def finish(self, d, ledger, *, partial=False):
         self.es = exposed(self.es)
+        if not partial:
+            self.support()
         self.by_face = Counter(
             q.get("cullface", k) for e in self.es for k, q in e["faces"].items()
         )
@@ -191,6 +222,8 @@ class Carving(Builder):
             elements=len(self.es),
             face_quads=dict(self.by_face),
         )
+        if partial:
+            ledger[self.name]["partial"] = True
 
 
 def direct_state(d, name, model=None):

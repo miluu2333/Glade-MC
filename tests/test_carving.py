@@ -14,6 +14,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from benches import bench, stock, STOCK
 from bookcase import shelves
+from fireboxes import ovens, cutter, OVENS
 from trades import stations
 from carving import sample
 from cooperage import barrel
@@ -79,6 +80,8 @@ class Parts(unittest.TestCase):
             bench(d, ledger)
             stations(d, ledger)
             shelves(d, ledger)
+            ovens(d, ledger)
+            cutter(d, ledger)
         cls.d = d
         cls.l = ledger
 
@@ -100,7 +103,12 @@ class Parts(unittest.TestCase):
                     for e in model["elements"]
                     for normal, face in e["faces"].items()
                 )
-                self.assertEqual(set(faces), {"north"} if partial else set(DIRS))
+                self.assertEqual(
+                    set(faces),
+                    {"north"}
+                    if name.startswith("chiseled_bookshelf_occupied_slot")
+                    else set(DIRS),
+                )
                 self.assertEqual(faces, data["face_quads"])
                 self.assertLess(max(faces.values()), 220)
                 if not partial:
@@ -108,6 +116,7 @@ class Parts(unittest.TestCase):
 
     def test_missing_return_is_visible_only_obliquely(self):
         m = self.model("gold_block")
+        m["elements"].pop()
         for e in m["elements"]:
             if "north" in e["faces"] and e["faces"]["north"].get("cullface") == "north":
                 e["faces"] = {"north": e["faces"]["north"]}
@@ -193,6 +202,16 @@ class Parts(unittest.TestCase):
         pieces = list(remainder((0, 0, 3, 5), (1, 1, 2, 3)))
         self.assertEqual(sum((X - x) * (Y - y) for x, y, X, Y in pieces), 13)
 
+    def test_fire_and_draft_do_not_change_the_shell(self):
+        for key in OVENS:
+            states = json.loads(self.d[a + "blockstates/" + key + ".json"])["variants"]
+            self.assertEqual(len(states), 8)
+            self.assertEqual(
+                self.model(key)["elements"], self.model(key + "_on")["elements"]
+            )
+        self.assertEqual(self.l["stonecutter"]["components"]["saw teeth"], 2)
+        self.assertNotIn("interior core", self.l["stonecutter"]["components"])
+
     def test_detect_duplicate_front(self):
         m = self.model("gold_block")
         m["elements"].append(m["elements"][0])
@@ -201,6 +220,18 @@ class Parts(unittest.TestCase):
 
 
 class Surfaces(unittest.TestCase):
+    def test_iron_does_not_emit_when_the_grate_is_hot(self):
+        im = Image.new("RGBA", (16, 16), (241, 136, 62, 255))
+        _, s = read("blast_furnace_front_on", im)
+        y, x = np.indices((16, 16))
+        heat = (y >= 8) & (y < 12) & np.isin(x, (6, 8, 10))
+        self.assertTrue(np.array_equal(s[..., 3] < 255, heat))
+        self.assertTrue((s[heat, 1] < 230).all())
+        cold = read("blast_furnace_front", im)[1]
+        self.assertTrue((cold[..., 3] == 255).all())
+        _, smoker = read("smoker_front_on", im)
+        self.assertTrue((smoker[:, :2, 3] == 255).all())
+
     def test_iron_stays_on_the_hoop_and_bung(self):
         for name in ("barrel_side", "barrel_top", "barrel_top_open", "barrel_bottom"):
             _, s = read(name)
