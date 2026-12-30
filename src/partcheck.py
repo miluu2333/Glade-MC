@@ -46,6 +46,19 @@ def quads(model):
             yield i, k, face, vertices
 
 
+def separated(first, second):
+    """AABB overlap need not mean two rotated rectangles actually touch."""
+    for polygon in (first, second):
+        for i in (1, 3):
+            edge = polygon[i] - polygon[0]
+            axis = edge / np.linalg.norm(edge)
+            a = first @ axis
+            b = second @ axis
+            if min(a.max(), b.max()) - max(a.min(), b.min()) < 1e-4:
+                return True
+    return False
+
+
 def validate_shell(model, *, solid=True):
     """Reject a non-area plane or overlapping axis-aligned coplanar fronts.
 
@@ -73,8 +86,10 @@ def validate_shell(model, *, solid=True):
             others.remove(d)
             a, b = vs[:, others].min(axis=0)
             c, e = vs[:, others].max(axis=0)
-            for A, B, C, E, j in planes[key]:
+            for A, B, C, E, j, corners in planes[key]:
                 if min(c, C) - max(a, A) > 1e-4 and min(e, E) - max(b, B) > 1e-4:
+                    if separated(corners, vs[:, others]):
+                        continue
                     raise ValueError(
                         (
                             i,
@@ -85,7 +100,7 @@ def validate_shell(model, *, solid=True):
                             tuple(round(float(q), 3) for q in (a, b, c, e, A, B, C, E)),
                         )
                     )
-            planes[key].append((a, b, c, e, i))
+            planes[key].append((a, b, c, e, i, vs[:, others]))
         # Each cut rotates around a face tangent. Its footprint on the
         # original plane is still an axis-aligned rectangle.
         side = DIRS.index(k)

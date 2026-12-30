@@ -9,6 +9,8 @@ from local import base, paths
 from metalwork import METALS, metalwork
 from surfaces import FINISH
 from terrain import natural_contacts
+from trades import stations
+from bookcase import shelves
 
 TIMBER = (
     "barrel_",
@@ -17,6 +19,8 @@ TIMBER = (
     "smithing_table_",
     "cartography_table_",
     "loom_",
+    "bookshelf",
+    "chiseled_bookshelf_",
 )
 
 
@@ -25,12 +29,17 @@ def carve(d, ledger):
     metalwork(d, ledger)
     barrel(d, ledger)
     bench(d, ledger)
+    stations(d, ledger)
+    shelves(d, ledger)
     states = natural_contacts(d)
     for name, meta in states.items():
         ref = name.removeprefix("waxed_")
         if ref in ledger:
             meta["models"] = [ref]
     states["barrel"]["models"].append("barrel_open")
+    states["chiseled_bookshelf"]["models"].extend(
+        k for k in ledger if k.startswith("chiseled_bookshelf_occupied_slot_")
+    )
     return states
 
 
@@ -58,6 +67,16 @@ def material_label(path, default):
         return "oak + wrought iron"
     if key.startswith("smithing_table_"):
         return "cast iron + wood"
+    if key == "fletching_table_side":
+        return "birch + linen"
+    if key in ("bookshelf", "chiseled_bookshelf_occupied"):
+        return "bindings + wood"
+    if key in (
+        "cartography_table_top",
+        "cartography_table_side1",
+        "cartography_table_side2",
+    ):
+        return "oak + paper"
     if key.startswith(TIMBER):
         return "cut wood"
     if key in METALS and "copper" in key:
@@ -115,6 +134,20 @@ def component_response(s, arr, m, v, height, power, R, G, B, A):
         paint("cast", np.isin(t, (3, 4, 11, 12)))
     if key == "barrel_top":
         paint("iron", (u >= 3) & (u < 5) & (t >= 8) & (t < 10))
+    if key == "fletching_table_side":
+        paint("fabric", (u >= 2) & (u < 10) & (t >= 4) & (t < 12))
+    if key in ("bookshelf", "chiseled_bookshelf_occupied"):
+        paint("hide", (u > 0) & (u < 15) & (t % 8 > 0) & (t % 8 < 7))
+    if key == "cartography_table_top":
+        paint(
+            "paper",
+            ((u >= 8) & (u < 15) & (t >= 2) & (t <= 10)) | ((u < 5) & (t >= 11)),
+        )
+    if key == "cartography_table_side1":
+        paint("paper", (u < 5) & (t < 6))
+    if key == "cartography_table_side2":
+        paint("paper", (u >= 11) & (t < 6))
+        paint("hide", (u >= 4) & (u < 12) & (t > 7) & (t < 15))
     if key.startswith("smithing_table_"):
         if key.endswith("_top"):
             paint("steel")

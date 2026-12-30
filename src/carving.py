@@ -175,7 +175,7 @@ class Carving(Builder):
                     max(outer, inner),
                     material,
                     uv,
-                    walls=ws + vs,
+                    walls="lrtb" if inner<0 else ws + vs,
                 )
         return inset(rect, w), inner
 

@@ -336,8 +336,10 @@ def build(style, folder=None, *, carved=False):
     info = check(temp, True, profile=style, layers=layers)
     if carved:
         from terrain import check_contacts
+        from silhouette import verify_models
 
         info["contacts"] = check_contacts(temp)
+        info["parts"] = verify_models(temp, ledger)
     if path.exists() and digest(path) != digest(temp):
         raise ValueError("Select a fresh --out to preserve " + str(path))
     temp.replace(path)

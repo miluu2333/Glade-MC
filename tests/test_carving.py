@@ -13,6 +13,8 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from benches import bench, stock, STOCK
+from bookcase import shelves
+from trades import stations
 from carving import sample
 from cooperage import barrel
 from local import a, base
@@ -21,6 +23,7 @@ from models import DIRS, entry
 from partcheck import validate_shell, quads
 from pbr import maps
 from returns import remainder
+from silhouette import oblique
 from workshop import material_label
 
 
@@ -33,6 +36,20 @@ def fixture(d, path):
             west="block/crafting_table_front",
             south="block/crafting_table_side",
             east="block/crafting_table_side",
+        )
+    if name in ("smithing_table", "fletching_table"):
+        slots.update(
+            north="block/" + name + "_front",
+            south="block/" + name + "_front",
+            east="block/" + name + "_side",
+            west="block/" + name + "_side",
+        )
+    if name == "cartography_table":
+        slots.update(
+            north="block/cartography_table_side3",
+            east="block/cartography_table_side3",
+            south="block/cartography_table_side1",
+            west="block/cartography_table_side2",
         )
     if name.startswith("barrel"):
         slots.update(
@@ -60,6 +77,8 @@ class Parts(unittest.TestCase):
             metalwork(d, ledger)
             barrel(d, ledger)
             bench(d, ledger)
+            stations(d, ledger)
+            shelves(d, ledger)
         cls.d = d
         cls.l = ledger
 
@@ -72,15 +91,28 @@ class Parts(unittest.TestCase):
                 continue
             with self.subTest(block=name):
                 model = self.model(name)
-                self.assertEqual(validate_shell(model), data["quads"])
-                faces = Counter(
-                    face["cullface"]
-                    for e in model["elements"]
-                    for face in e["faces"].values()
+                partial = data.get("partial", False)
+                self.assertEqual(
+                    validate_shell(model, solid=not partial), data["quads"]
                 )
-                self.assertEqual(set(faces), set(DIRS))
+                faces = Counter(
+                    face.get("cullface", normal)
+                    for e in model["elements"]
+                    for normal, face in e["faces"].items()
+                )
+                self.assertEqual(set(faces), {"north"} if partial else set(DIRS))
                 self.assertEqual(faces, data["face_quads"])
                 self.assertLess(max(faces.values()), 220)
+                if not partial:
+                    self.assertEqual(oblique(model), [0, 0, 0, 0])
+
+    def test_missing_return_is_visible_only_obliquely(self):
+        m = self.model("gold_block")
+        for e in m["elements"]:
+            if "north" in e["faces"] and e["faces"]["north"].get("cullface") == "north":
+                e["faces"] = {"north": e["faces"]["north"]}
+        validate_shell(m)
+        self.assertGreater(sum(oblique(m)), 0)
 
     def test_four_actual_bevels_on_each_gold_face(self):
         m = self.model("gold_block")
@@ -127,6 +159,35 @@ class Parts(unittest.TestCase):
             (p["work pad"], p["hammer eye"], p["saw tooth"], p["plier jaw"]),
             (9, 2, 18, 4),
         )
+
+    def test_all_bookcase_combinations(self):
+        name = "chiseled_bookshelf"
+        rules = json.loads(self.d[a + "blockstates/" + name + ".json"])["multipart"]
+        self.assertEqual(len(rules), 28)
+        for index, direction in enumerate(("north", "east", "south", "west")):
+            distinct = set()
+            for mask in range(64):
+                state = {
+                    "facing": direction,
+                    **{
+                        f"slot_{i}_occupied": str(bool(mask & (1 << i))).lower()
+                        for i in range(6)
+                    },
+                }
+                parts = [
+                    p["apply"] for p in rules if state.items() >= p["when"].items()
+                ]
+                self.assertEqual(len(parts), mask.bit_count() + 1)
+                self.assertEqual({i["y"] for i in parts}, {index * 90})
+                self.assertTrue(all(entry(q["model"]) in self.d for q in parts))
+                distinct.add(tuple(i["model"] for i in parts))
+            self.assertEqual(len(distinct), 64)
+
+    def test_independent_station_tools(self):
+        self.assertEqual(self.l["fletching_table"]["components"]["bow string"], 2)
+        self.assertEqual(self.l["smithing_table"]["components"]["forged rein"], 4)
+        self.assertEqual(self.l["cartography_table"]["components"]["rolled chart"], 2)
+        self.assertEqual(self.l["loom"]["components"]["warp"], 14)
 
     def test_clip_subtracts_only_the_overlap(self):
         pieces = list(remainder((0, 0, 3, 5), (1, 1, 2, 3)))

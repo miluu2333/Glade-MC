@@ -43,14 +43,16 @@ def remainder(a, b):
         yield r, t, X, m
 
 
-def exposed(elements):
+def exposed(elements, *, join=False):
     """Discard sides inside adjacent solids and trim intersecting edge strips."""
     boxes = [
         (j, e["from"], e["to"], e["faces"])
         for j, e in enumerate(elements)
-        if "rotation" not in e and all(x < y for x, y in zip(e["from"], e["to"]))
+        if "rotation" not in e
     ]
     out = []
+    shared = set()
+    copies = []
     for i, e in enumerate(elements):
         if "rotation" in e:
             out.append(e)
@@ -73,12 +75,23 @@ def exposed(elements):
                     continue
                 if H[u] <= lo[u] or L[u] >= hi[u] or H[v] <= lo[v] or L[v] >= hi[v]:
                     continue
+                if not join and next(iter(fs.values())).get("cullface") != fa.get(
+                    "cullface"
+                ):
+                    continue
                 # If two strips terminate in the same plane, the earlier one
                 # owns it. A main face always wins over a return.
                 if (hi if d > 0 else lo)[n] == level:
                     if f not in fs or (j > i and fs[f].get("cullface", f) != f):
                         continue
+                    if fs[f].get("cullface", f) not in (f, fa.get("cullface")):
+                        shared.add(id(fs[f]))
                     coplanar.append((lo[u], lo[v], hi[u], hi[v]))
+                elif join:
+                    # The intersecting part belongs to another face. Once a
+                    # neighbour hides that face its apparent "solid" vanishes.
+                    # Its side must never shorten this return.
+                    continue
                 clip = lo[u], lo[v], hi[u], hi[v]
                 pieces = [r for rect in pieces for r in remainder(rect, clip)]
                 if not pieces:
@@ -117,7 +130,18 @@ def exposed(elements):
                     tex(u, X, du, 0),
                     tex(v, Y, dv, 1),
                 ]
-                out.append({"from": lo, "to": hi, "faces": {f: {**fa, "uv": uv}}})
+                piece = {**fa, "uv": uv}
+                copies.append((id(fa), piece))
+                out.append({"from": lo, "to": hi, "faces": {f: piece}})
         if keep:
             out.append({**e, "faces": keep})
-    return out
+    # Flush returns at the same corner may be owned by either of two
+    # independently hidden faces. Keep one copy when either neighbour is present.
+    for e in out:
+        for face in e["faces"].values():
+            if id(face) in shared:
+                face.pop("cullface", None)
+    for key, face in copies:
+        if key in shared:
+            face.pop("cullface", None)
+    return out if join else exposed(out, join=True)
