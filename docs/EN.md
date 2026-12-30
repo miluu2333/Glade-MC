@@ -2,7 +2,13 @@
 
 Glade is an offline resource pack builder for Minecraft Java Edition 1.21.1.
 
-## 2.3 Carved · Alpha 1
+## 2.3 Carved · Alpha 2
+
+The [close-up guide](CLOSEUPS.md) covers 76 block IDs, including ten pointed dripstone variants. The loom has seven bent warp threads. The cartography table carries a map that folds over two sides. The six chiseled bookshelf slots, brewing stand sockets and cauldron levels follow the game state. Eight bottle items have separate models. On the stand, bottle positions update while the liquid keeps a fixed color.
+
+Build one main pack with `--style carved` or `--style carved-stack`. For an optional numerical overlay, build `--style carved-signals` with or without `--dual-signals`. Place one overlay above the main pack. The [Iris settings](../examples/Glade-Unbound-23.txt) target a separate copy of Complementary Unbound r5.8.1. Geometry works with shaders off.
+
+## [2.3 Carved · Alpha 1](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha1)
 
 Use `--style carved` for a single ZIP. The [Carved guide](CARVING.md) also covers `--style carved-stack` and its separate `--plants-only` adapter. Use one main pack at a time. This build adds component models for 75 block IDs, including shared copper variants. Natural terrain has a 32-block allowlist. Only matching bricks, stone bricks, mossy stone bricks, deepslate bricks and mud bricks continue their mortar lines. Wood, metal, glass and workstations keep clean edges. The comparison views use the Java 1.21.1 client block renderer with shaders disabled.
 

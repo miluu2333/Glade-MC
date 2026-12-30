@@ -6,7 +6,15 @@
 
 <p align="center"><a href="docs/GROVE.md">林野安装指南</a>　·　<a href="docs/BUILD.md">从源码构建</a>　·　<a href="https://github.com/miluu2333/Glade-MC/releases">全部版本</a>　·　<a href="docs/EN.md">English</a></p>
 
-## 2.3 雕刻 · 试用版
+## 2.3 雕刻 · Alpha 2
+
+制图台上的地图从台面垂到两侧，海岸线绕过折角。弓、箭羽和靶纸分别挂在制箭台上。织布机有七道绕过横梁的经线，木桶的铁箍与木板各有自己的反光。
+
+[构建与安装方法](docs/CLOSEUPS.md) · [光影预设](examples/Glade-Unbound-23.txt) · [上一版源码](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha1)
+
+关掉光影仍可看到模型的厚度。主包内不含光影，红石读数可单独安装。
+
+### Alpha 1 的边界与木作
 
 ![草地与泥土、石块、木板、铁块和工坊的交界](docs/carved-limits.png)
 
@@ -14,7 +22,7 @@
 
 ![木桶的搭扣和工作台上独立的九块面板、手锤与锯齿](docs/carved-wood.png)
 
-这一轮给 **75 个方块 ID** 配了分部件模型，包含共用造型的氧化、涂蜡变体。两张图均出自 Java 1.21.1 客户端的固定场景，光影关闭。试用请看[雕刻版安装、衔接范围与实测](docs/CARVING.md)。默认构建和旧版归档仍然保留。
+Alpha 1 给 **75 个方块 ID** 配了分部件模型，包含共用造型的氧化、涂蜡变体。上面两张图均在关闭光影时拍摄。[Alpha 1 安装、衔接范围与实测](docs/CARVING.md)保留在这里。Alpha 2 加入滴水石锥后，共 **76 个方块 ID**，沿用相同的衔接范围。
 
 ## 2.2 林野
 

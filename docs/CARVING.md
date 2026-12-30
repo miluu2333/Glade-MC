@@ -1,5 +1,7 @@
 # 2.3 雕刻 · Alpha 1
 
+这里保留 [Alpha 1 源码快照](https://github.com/miluu2333/Glade-MC/tree/snapshot/carved-alpha1)对应的安装与测试记录。当前分支请看 [Alpha 2 工坊近景](CLOSEUPS.md)。
+
 [首页](../README.md) · [版本对照](GROVE.md) · [构建环境](BUILD.md) · [来源与许可](NOTICE.md)
 
 以 2.2 林野为可回退的起点。保留 Java 1.21.1 的像素尺度、物品识别色和方块朝向。使用客户端已有的资源名称、项目自行绘制的辅材和方块 JSON。所有变化都属于资源包，游戏逻辑与碰撞箱保持原样。
