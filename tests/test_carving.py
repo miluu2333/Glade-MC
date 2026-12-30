@@ -22,6 +22,9 @@ from cooperage import barrel
 from local import a, base
 from metalwork import metalwork, METALS
 from outcrops import ORES, STORAGE, minerals
+from masonry import DRESS, masonry, courses
+from apothecary import apothecary, VESSELS, RACK, BOTTLES, SOCKETS
+from terrain import BRICKS, turf_bed
 from models import DIRS, entry
 from partcheck import validate_shell, quads
 from pbr import maps
@@ -79,6 +82,8 @@ class Parts(unittest.TestCase):
             stock(d)
             metalwork(d, ledger)
             minerals(d, ledger)
+            masonry(d, ledger)
+            apothecary(d, ledger)
             barrel(d, ledger)
             bench(d, ledger)
             stations(d, ledger)
@@ -240,6 +245,72 @@ class Parts(unittest.TestCase):
                 self.assertEqual(self.model(key)["elements"], twin["elements"])
                 self.assertNotEqual(self.model(key)["textures"], twin["textures"])
 
+    def test_masonry_staggered_courses_are_flush_across_edges(self):
+        self.assertEqual(set(DRESS), set(BRICKS))
+        for key in BRICKS:
+            head, tail = {}, {}
+            for face, uv, top, skin, h in courses(key):
+                x, y, X, Y = face
+                if x == 0 and top[0] == 0:
+                    head[y] = h
+                if X == 16 and top[2] == 16:
+                    tail[y] = h
+                self.assertGreater(h, 0.18)
+                self.assertTrue(0 <= x < X <= 16 and 0 <= y < Y <= 16)
+            self.assertEqual(head, tail, key)
+            self.assertTrue(head)
+            self.assertEqual(set(head.values()), {DRESS[key].depth})
+            self.assertLessEqual(max(self.l[key]["face_quads"].values()), 64)
+            for e in self.model(key)["elements"]:
+                self.assertGreaterEqual(min(e["from"]), 0)
+                self.assertLessEqual(max(e["to"]), 16)
+
+    def test_turf_has_one_recessed_soil_bed(self):
+        name = entry("block/grass_block")
+        pack = {name: b'{"elements":[]}'}
+        turf_bed(pack)
+        (layer,) = json.loads(pack[name])["elements"]
+        self.assertEqual(set(layer["faces"]), {"up"})
+        self.assertEqual(layer["faces"]["up"]["texture"], "#soil")
+        self.assertTrue(15.8 < layer["to"][1] < 16)
+
+    def test_bottles_have_independent_support_and_do_not_overlap(self):
+        parts = json.loads(self.d[a + "blockstates/" + RACK + ".json"])["multipart"]
+        self.assertEqual(len(parts), 4)
+        for i, (key, (x, z)) in enumerate(zip(BOTTLES, SOCKETS)):
+            self.assertEqual(parts[i + 1]["when"], {f"has_bottle_{i}": "true"})
+            self.assertEqual(parts[i + 1]["apply"]["model"], "block/" + key)
+            model = self.model(key)
+            vertices = np.concatenate([v for _, _, _, v in quads(model)])
+            self.assertAlmostEqual(vertices[:, 1].min(), 2.35)
+            for axis, c in ((0, x), (2, z)):
+                self.assertLessEqual(np.max(np.abs(vertices[:, axis] - c)), 2)
+            self.assertEqual(self.l[key]["components"]["hollow neck"], 4)
+
+    def test_cauldron_content_heights_and_tints(self):
+        for key, suffixes in VESSELS.items():
+            states = json.loads(self.d[a + "blockstates/" + key + ".json"])["variants"]
+            self.assertEqual(len(states), len(suffixes))
+            for i, suffix in enumerate(suffixes):
+                name = key + suffix
+                self.assertEqual(
+                    states[f"level={i + 1}" if suffix else ""]["model"], "block/" + name
+                )
+                liquid = [
+                    (face, v)
+                    for _, normal, face, v in quads(self.model(name))
+                    if face["texture"] == "#content"
+                ]
+                self.assertEqual(len(liquid), int(key != "cauldron"))
+                if liquid:
+                    face, v = liquid[0]
+                    self.assertEqual(
+                        face.get("tintindex"), 0 if key == "water_cauldron" else None
+                    )
+                    self.assertEqual(set(v[:, 1]), {(9, 12, 15)[i] if suffix else 15})
+                    self.assertEqual(set(v[:, 0]), {2, 14})
+                    self.assertEqual(set(v[:, 2]), {2, 14})
+
     def test_detect_duplicate_front(self):
         m = self.model("gold_block")
         m["elements"].append(m["elements"][0])
@@ -248,6 +319,13 @@ class Parts(unittest.TestCase):
 
 
 class Surfaces(unittest.TestCase):
+    def test_brick_depth_is_not_double_counted(self):
+        im = Image.new("RGB", (16, 16), (96, 95, 91))
+        im.putpixel((3, 4), (86, 106, 58))
+        n, s = read("mossy_stone_bricks", im)
+        self.assertLessEqual(np.ptp(n[..., 3]), 5)
+        self.assertLess(s[4, 3, 0], s[4, 4, 0])
+
     def test_unrefined_metals_and_rock_are_separate(self):
         im = Image.new("RGB", (16, 16), (95, 95, 95))
         im.putpixel((3, 2), (203, 113, 65))

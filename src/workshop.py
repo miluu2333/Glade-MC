@@ -13,6 +13,8 @@ from trades import stations
 from bookcase import shelves
 from fireboxes import OVENS, ovens, cutter
 from outcrops import ORES, STORAGE, minerals
+from masonry import masonry, DRESS
+from apothecary import apothecary, VESSELS, RACK, BOTTLES
 
 FIRES = tuple(k + "_" for k in OVENS) + ("stonecutter_",)
 
@@ -32,6 +34,8 @@ def carve(d, ledger):
     stock(d)
     metalwork(d, ledger)
     minerals(d, ledger)
+    masonry(d, ledger)
+    apothecary(d, ledger)
     barrel(d, ledger)
     bench(d, ledger)
     stations(d, ledger)
@@ -44,6 +48,9 @@ def carve(d, ledger):
         if ref in ledger:
             meta["models"] = [ref]
     states["barrel"]["models"].append("barrel_open")
+    states[RACK]["models"].extend(BOTTLES)
+    for key, suffixes in VESSELS.items():
+        states[key]["models"] = [key + suffix for suffix in suffixes]
     for key in OVENS:
         states[key]["models"].append(key + "_on")
     states["chiseled_bookshelf"]["models"].extend(
@@ -72,10 +79,16 @@ def material_label(path, default):
     key = path[len(base) : -4]
     if key.startswith(STOCK_PATH):
         return STOCK[key[len(STOCK_PATH) :]][1]
+    if key.startswith("cauldron_"):
+        return "cast iron"
     if key in ORES:
         return "host + " + ORES[key].removeprefix("nether_")
     if key in STORAGE:
         return key.removesuffix("_block").replace("_", " ")
+    if key == "mossy_stone_bricks":
+        return "moss + ashlar + mortar"
+    if key in DRESS:
+        return DRESS[key].body + " + mortar"
     if key.startswith("smoker_"):
         return "cedar + iron + fireclay"
     if key.startswith("blast_furnace_"):
@@ -119,6 +132,8 @@ def component_response(s, arr, m, v, height, power, R, G, B, A):
         or key in METALS
         or key in ORES
         or key in STORAGE
+        or key in DRESS
+        or key.startswith("cauldron_")
     ):
         return height, power
     pixel = np.clip(v, -1, 1)
@@ -129,6 +144,18 @@ def component_response(s, arr, m, v, height, power, R, G, B, A):
         for out, value in ((R, gloss + pixel * 3), (G, f0), (B, por)):
             out[:] = np.where(mask, value, out)
 
+    if key.startswith("cauldron_"):
+        paint("cast")
+        if key == "cauldron_inner":
+            R[:] -= 21
+        return 246 + pixel * 1.7, 0.19
+    if key in DRESS:
+        # The complete height of the bed is now in the mesh. Keep the dry
+        # mortar response from Grove, adding matte moss on green stone only.
+        if key == "mossy_stone_bricks":
+            r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
+            paint("moss", (g > r + 5) & (g > b + 10))
+        return 246 + pixel * 1.6, 0.18
     if key in ORES:
         # Broken coal is dark and glossy even though its host is rough grey.
         # Test pigment rather than smoothness to keep very dull ore distinct.

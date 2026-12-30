@@ -45,6 +45,14 @@ STOCK = {
     "saddle": ("422624 60392a 7c4530 97563a b87c52", "hide"),
     "vellum": ("ab9475 cdb089 dfc99d f0ddae f5ecc9", "paper"),
     "quartz_tip": ("909193 b9b9b1 d4d7cb e7e8df fbfaf3", "porcelain"),
+    "bottle_edge": ("364554 607e95 9bc0d2 d4eef0 f2fcff", "glass"),
+    "bottle_shine": ("92aec0 cce2eb e0f4f7 eaf9fc f7fcff", "glass"),
+    "tincture": ("4c1429 831e36 b02c4d d9385f f47f83", "gel"),
+    "meniscus": ("a53759 d75372 e77891 f4a7a6 ffd8c9", "gel"),
+    "stopper": ("432820 714027 8e5132 b37243 d79557", "bark"),
+    "blaze": ("a14311 ce631f f19928 fabe45 ffe372", "brass"),
+    "cast_rim": ("23232b 313137 46464c 5b5b62 717177", "cast"),
+    "cast_wall": ("19191e 212129 313136 414146 4d4d53", "cast"),
 }
 STOCK_PATH = "carving/"
 
