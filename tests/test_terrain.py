@@ -1,6 +1,9 @@
 """Regression checks for the scoped transitions of the next design."""
 
 import io
+import json
+import re
+from zipfile import ZipFile
 from pathlib import Path
 import sys
 import unittest
@@ -10,7 +13,10 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from courses import LAYOUTS
-from terrain import BRICKS, TERRAIN, bedding, natural_contacts
+from grove import descriptor
+from local import a
+from models import entry
+from terrain import BRICKS, TERRAIN, bedding, natural_contacts, check_contacts
 
 
 class TransitionTests(unittest.TestCase):
@@ -68,3 +74,43 @@ class TransitionTests(unittest.TestCase):
             self.assertFalse((ink & ~LAYOUTS[key].joints(x, y)).any())
             self.assertFalse(ink[2:14, 2:14].any())
             self.assertFalse(bedding(key, "ltb")[:, :2].any())
+
+    def test_placement_and_inventory_use_the_same_joint_bed(self):
+        for name in BRICKS:
+            states = json.loads(self.d[a + "blockstates/" + name + ".json"])
+            item = json.loads(self.d[entry("item/" + name)])
+            self.assertEqual(states["variants"][""]["model"], "block/" + name)
+            self.assertEqual(item["parent"], "block/" + name)
+
+    def test_finished_pack_and_legacy_overlay_filter(self):
+        desc = descriptor("grove-stack", True, carved=True)
+        spec = json.loads(desc)["filter"]["block"][0]
+        for pair in (
+            "coarse_dirt/coarse_dirt",
+            "dirt/dirt",
+            "grass_block/grassoverlay",
+        ):
+            self.assertRegex(
+                "optifine/ctm/overlays/" + pair + ".properties",
+                re.compile(spec["path"]),
+            )
+        self.assertIsNone(
+            re.fullmatch(spec["path"], "optifine/ctm/cattails/0.properties")
+        )
+        pack = io.BytesIO()
+        with ZipFile(pack, "w") as z:
+            z.writestr("pack.mcmeta", desc)
+            for k, v in self.d.items():
+                z.writestr(k, v)
+        result = check_contacts(pack)
+        self.assertEqual(result["linked_pairs"], 335)
+        self.assertEqual(result["terrain"], 32)
+        self.assertEqual(result["fields"], 17)
+        self.assertEqual(result["mortar"], sorted(BRICKS))
+        with ZipFile(pack, "a") as z:
+            z.writestr(
+                a + "optifine/ctm/test/bad.properties",
+                "method=overlay\nmatchBlocks=oak_planks\nconnectBlocks=dirt",
+            )
+        with self.assertRaisesRegex(ValueError, "bad.properties"):
+            check_contacts(pack)

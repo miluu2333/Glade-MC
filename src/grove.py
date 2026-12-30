@@ -27,6 +27,7 @@ from validate import check
 from woodland import undergrowth, woodland
 
 VERSION = "2.2.0"
+CARVED_VERSION = "2.3.0-alpha.1"
 # Low to high. The two adapters deliberately precede any reads of the four packages.
 STACK = {
     "MB-3D 1.6.0 Glade compat": "f70a4702cdeb1ef0ef2f47b24612b6b404ac4eb85ad71f4c8247e211efdbd2fe",
@@ -82,8 +83,10 @@ def read_bases(folder):
     return layers
 
 
-def descriptor(style, private):
+def descriptor(style, private, *, carved=False):
     title = "林野 · 原色组合" if style == "grove-stack" else "林野 · 独立版"
+    if carved:
+        title = title.replace("林野", "雕刻")
     if private:
         title += " · 本地材质"
     desc = {
@@ -91,7 +94,11 @@ def descriptor(style, private):
             "pack_format": 34,
             "description": [
                 "",
-                {"text": "林间微光 " + VERSION, "color": "gold", "bold": True},
+                {
+                    "text": "林间微光 " + (CARVED_VERSION if carved else VERSION),
+                    "color": "gold",
+                    "bold": True,
+                },
                 {"text": "   Java 1.21.1\n", "color": "white"},
                 {"text": title, "color": "green"},
             ],
@@ -196,7 +203,7 @@ def synthetic(key):
     )
 
 
-def generated(style):
+def generated(style, *, ledger=None):
     d = {}
     raised = 0
     if style == "grove":
@@ -220,16 +227,25 @@ def generated(style):
     harvest(d)
     petals(d)
     small_goods(d)
-    blocks = contacts(d)
+    if ledger is not None:
+        from workshop import carve
+
+        blocks = carve(d, ledger)
+    else:
+        blocks = contacts(d)
     return d, blocks, raised
 
 
-def material_input(key, data, layers, private):
+def material_input(key, data, layers, private, *, carved=False):
     if key in data:
         src = data
         source = "art"
     elif not private:
         im = synthetic(key)
+        if carved and im is None:
+            from workshop import layout_source
+
+            im = layout_source(key)
         if im is not None:
             return im, None, "layout"
         return
@@ -248,19 +264,22 @@ def material_input(key, data, layers, private):
     return im, json.loads(src.get(key + ".mcmeta", b"{}").decode("utf-8-sig")), source
 
 
-def build(style, folder=None):
+def build(style, folder=None, *, carved=False):
     layers = read_bases(folder) if folder else {}
     private = bool(layers)
     suffix = ("-Stack" if style == "grove-stack" else "") + (
         "-local" if private else ""
     )
-    path = local.work / f"Glade-MC-{VERSION}-Grove{suffix}.zip"
-    d, states, count = generated(style)
-    d["pack.mcmeta"] = descriptor(style, private)
+    version = CARVED_VERSION if carved else VERSION
+    edition = "Carved" if carved else "Grove"
+    ledger = {} if carved else None
+    path = local.work / f"Glade-MC-{version}-{edition}{suffix}.zip"
+    d, states, count = generated(style, ledger=ledger)
+    d["pack.mcmeta"] = descriptor(style, private, carved=carved)
     d["pack.png"] = cover()
     d["license.txt"] = (local.ROOT / "LICENSE").read_bytes()
     d["credits.txt"] = (
-        f"Glade Grove {VERSION} / miluu2333\nhttps://github.com/miluu2333/Glade-MC\n"
+        f"Glade {edition} {version} / miluu2333\nhttps://github.com/miluu2333/Glade-MC\n"
         "Original art, models and code: MIT. External works retain their own rights.\n"
         "Resource pack for Java 1.21.1. Connected surfaces use the Continuity/OptiFine CTM format.\n"
         "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.\n"
@@ -287,24 +306,32 @@ def build(style, folder=None):
             name = "model"
         if not name or key.endswith(("_n.png", "_s.png", "_e.png")):
             continue
-        entry = material_input(key, d, layers, private)
+        entry = material_input(key, d, layers, private, carved=carved)
         if entry is None:
             continue
         im, desc, source = entry
         if not all(key[:-4] + channel in d for channel in ("_n.png", "_s.png")):
-            d.update(maps(key, im, desc, grove=True))
+            d.update(maps(key, im, desc, grove=True, carved=carved))
         counts[source] += 1
         groups[name] += 1
         records[key] = [source, finish(*name_and_category(key))]
+        if carved:
+            from workshop import material_label
+
+            records[key][1] = material_label(key, records[key][1])
     temp = path.with_suffix(".tmp")
     export_zip(temp, d)
     info = check(temp, True, profile=style, layers=layers)
+    if carved:
+        from terrain import check_contacts
+
+        info["contacts"] = check_contacts(temp)
     if path.exists() and digest(path) != digest(temp):
         raise ValueError("Select a fresh --out to preserve " + str(path))
     temp.replace(path)
     report = dict(
-        version=VERSION,
-        style=style,
+        version=version,
+        style=style.replace("grove", "carved") if carved else style,
         sha256=digest(path),
         bytes=path.stat().st_size,
         private=private,
@@ -316,6 +343,10 @@ def build(style, folder=None):
         geometry_from_illustrations=count,
         blockstates=len(states),
     )
+    if carved:
+        report["carved_models"] = len(ledger)
+        report["transitions"] = dict(Counter(r["transition"] for r in states.values()))
+        local.savejson(path.with_suffix(".parts.json"), ledger)
     local.savejson(path.with_suffix(".summary.json"), report)
     local.savejson(path.with_suffix(".surfaces.json"), records)
     local.savejson(path.with_suffix(".blocks.json"), states)

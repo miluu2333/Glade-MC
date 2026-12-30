@@ -1,0 +1,174 @@
+"""Checks of emitted models and material channels without game data."""
+
+from collections import Counter
+from pathlib import Path
+import io
+import json
+import sys
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from benches import bench, stock, STOCK
+from carving import sample
+from cooperage import barrel
+from local import a, base
+from metalwork import metalwork, METALS
+from models import DIRS, entry
+from partcheck import validate_shell, quads
+from pbr import maps
+from returns import remainder
+from workshop import material_label
+
+
+def fixture(d, path):
+    name = path.split("/")[-1]
+    slots = sample(name)
+    if name == "crafting_table":
+        slots.update(
+            north="block/crafting_table_front",
+            west="block/crafting_table_front",
+            south="block/crafting_table_side",
+            east="block/crafting_table_side",
+        )
+    if name.startswith("barrel"):
+        slots.update(
+            up="block/barrel_top" + ("_open" if name.endswith("_open") else "")
+        )
+    return {"textures": slots}
+
+
+def read(name, im=None):
+    if im is None:
+        im = Image.new("RGB", (16, 16), (127, 112, 96))
+    p = base + name
+    values = maps(p + ".png", im, grove=True, carved=True)
+    return [
+        np.asarray(Image.open(io.BytesIO(values[p + i + ".png"]))) for i in ("_n", "_s")
+    ]
+
+
+class Parts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        d, ledger = {}, {}
+        with patch("blocks.resolve", fixture):
+            stock(d)
+            metalwork(d, ledger)
+            barrel(d, ledger)
+            bench(d, ledger)
+        cls.d = d
+        cls.l = ledger
+
+    def model(self, name):
+        return json.loads(self.d[entry("block/" + name)])
+
+    def test_solid_shells_and_cull_direction(self):
+        for name, data in self.l.items():
+            if name.startswith(("exposed_", "weathered_", "oxidized_")):
+                continue
+            with self.subTest(block=name):
+                model = self.model(name)
+                self.assertEqual(validate_shell(model), data["quads"])
+                faces = Counter(
+                    face["cullface"]
+                    for e in model["elements"]
+                    for face in e["faces"].values()
+                )
+                self.assertEqual(set(faces), set(DIRS))
+                self.assertEqual(faces, data["face_quads"])
+                self.assertLess(max(faces.values()), 220)
+
+    def test_four_actual_bevels_on_each_gold_face(self):
+        m = self.model("gold_block")
+        tilted = [
+            (f, vs) for i, f, fa, vs in quads(m) if "rotation" in m["elements"][i]
+        ]
+        self.assertEqual(Counter(k for k, p in tilted), dict.fromkeys(DIRS, 4))
+        for f, v in tilted:
+            self.assertTrue(
+                np.allclose(sorted(np.ptp(v, axis=0))[:2], [0.38936, 0.94], atol=0.0001)
+            )
+        self.assertEqual(self.l["iron_block"]["components"]["folded sheet 5"], 18)
+
+    def test_wax_and_oxidation_keep_fasteners_aligned(self):
+        for name in METALS:
+            if "copper" not in name:
+                continue
+            state = json.loads(self.d[a + "blockstates/waxed_" + name + ".json"])
+            self.assertEqual(state["variants"][""]["model"], "block/" + name)
+            self.assertEqual(
+                json.loads(self.d[entry("item/waxed_" + name)])["parent"],
+                "block/" + name,
+            )
+        ref = self.model("copper_block")["elements"]
+        for name in ("exposed_copper", "weathered_copper", "oxidized_copper"):
+            self.assertEqual(ref, self.model(name)["elements"])
+
+    def test_barrel_opens_on_every_axis(self):
+        states = json.loads(self.d[a + "blockstates/barrel.json"])["variants"]
+        self.assertEqual(len(states), 12)
+        for face in DIRS:
+            pair = [states[f"facing={face},open={flag}"] for flag in ("false", "true")]
+            self.assertEqual(
+                [m["model"] for m in pair], ["block/barrel", "block/barrel_open"]
+            )
+            self.assertEqual(len({(p["x"], p["y"]) for p in pair}), 1)
+        self.assertEqual(self.l["barrel"]["components"]["wrought iron hoop"], 8)
+        self.assertNotIn("metal stopper", self.l["barrel_open"]["components"])
+        self.assertIn("inside base", self.l["barrel_open"]["components"])
+
+    def test_hanging_tools_have_separate_parts(self):
+        p = self.l["crafting_table"]["components"]
+        self.assertEqual(
+            (p["work pad"], p["hammer eye"], p["saw tooth"], p["plier jaw"]),
+            (9, 2, 18, 4),
+        )
+
+    def test_clip_subtracts_only_the_overlap(self):
+        pieces = list(remainder((0, 0, 3, 5), (1, 1, 2, 3)))
+        self.assertEqual(sum((X - x) * (Y - y) for x, y, X, Y in pieces), 13)
+
+    def test_detect_duplicate_front(self):
+        m = self.model("gold_block")
+        m["elements"].append(m["elements"][0])
+        with self.assertRaisesRegex(ValueError, "overlapping planes"):
+            validate_shell(m)
+
+
+class Surfaces(unittest.TestCase):
+    def test_iron_stays_on_the_hoop_and_bung(self):
+        for name in ("barrel_side", "barrel_top", "barrel_top_open", "barrel_bottom"):
+            _, s = read(name)
+            y, x = np.indices((16, 16))
+            steel = (
+                np.isin(y, (3, 4, 11, 12))
+                if name == "barrel_side"
+                else ((x >= 3) & (x < 5) & (y >= 8) & (y < 10) & (name == "barrel_top"))
+            )
+            self.assertTrue(np.array_equal(s[:, :, 1] == 230, steel))
+            self.assertTrue((s[~steel, 1] == 9).all())
+
+    def test_do_not_engrave_a_specular_highlight(self):
+        im = Image.new("RGB", (16, 16), (96, 78, 27))
+        for j in range(16):
+            im.putpixel((j, j), (239, 222, 197))
+        n, s = read("gold_block", im)
+        self.assertTrue((n[..., :2] == 128).all())
+        self.assertTrue((s[..., 1] == 231).all())
+        self.assertEqual(np.ptp(n[..., 3]), 0)
+        im.putpixel((3, 3), (81, 161, 121))
+        _, s = read("weathered_copper", im)
+        self.assertEqual((s[3, 3, 1], s[0, 0, 1]), (11, 234))
+
+    def test_minor_parts_keep_own_surface(self):
+        for k, (palette, category) in STOCK.items():
+            p = "carving/" + k
+            self.assertEqual(material_label(base + p + ".png", "base"), category)
+            _, s = read(p)
+            self.assertEqual(
+                bool(s[0, 0, 1] >= 230), category in ("steel", "brass", "cast")
+            )

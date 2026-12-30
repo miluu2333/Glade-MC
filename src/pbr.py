@@ -170,7 +170,7 @@ def curve_plates(normals, mask, layer):
             face(x, 20, 4, 12, 23, 12)
 
 
-def pbr(name, im, animated=False, *, natural=False, grove=False):
+def pbr(name, im, animated=False, *, natural=False, grove=False, carved=False):
     w, h = im.size
     s = name.lower()
     c = group(s)
@@ -414,6 +414,10 @@ def pbr(name, im, animated=False, *, natural=False, grove=False):
         from surfaces import response
 
         height, power = response(s, arr, m, v, height, power, R, G, B, A)
+    if carved:
+        from workshop import component_response
+
+        height, power = component_response(s, arr, m, v, height, power, R, G, B, A)
     zh = np.clip(height, 55, 255)
     dx = (np.roll(zh, -1, -1) - np.roll(zh, 1, -1)) / 110 * power
     dy = (np.roll(zh, -1, -2) - np.roll(zh, 1, -2)) / 110 * power
@@ -450,10 +454,10 @@ def pbr(name, im, animated=False, *, natural=False, grove=False):
     return enc(N.reshape((h, w, 4))), enc(S.reshape((h, w, 4)))
 
 
-def maps(name, im, anim=None, *, natural=False, grove=False):
+def maps(name, im, anim=None, *, natural=False, grove=False, carved=False):
     key = name[:-4]
     outs = {}
-    for pref, b in zip(("_n", "_s"), pbr(name, im, bool(anim and "animation" in anim), natural=natural, grove=grove)):
+    for pref, b in zip(("_n", "_s"), pbr(name, im, bool(anim and "animation" in anim), natural=natural, grove=grove, carved=carved)):
         p = key + pref + ".png"
         outs[p] = b
         if anim and "animation" in anim:

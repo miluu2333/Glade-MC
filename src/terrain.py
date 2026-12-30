@@ -5,6 +5,9 @@ station or metal block cannot receive a grass overlay just by having a full top.
 """
 
 from collections import defaultdict
+import re
+import json
+from zipfile import ZipFile
 
 import numpy as np
 from PIL import Image
@@ -60,6 +63,63 @@ BRICKS = {
 }
 
 
+def check_contacts(path):
+    """Audit the finished archive in both directions, including stack filters."""
+    reached = set()
+    edges = set()
+    walls = set()
+    regional = set()
+    with ZipFile(path) as pack:
+        for name in pack.namelist():
+            if "/ctm/" not in name or not name.endswith(".properties"):
+                continue
+            rule = dict(
+                line.split("=", 1)
+                for line in pack.read(name).decode("ascii").splitlines()
+                if line
+            )
+            targets = set(rule["matchBlocks"].split())
+            if not targets:
+                raise ValueError(name)
+            method = rule["method"]
+            if method == "overlay":
+                source = rule["connectBlocks"]
+                if source not in TERRAIN or not targets <= TERRAIN or source in targets:
+                    raise ValueError(name)
+                edges.update((source, t) for t in targets)
+                reached.update(targets | {source})
+            elif method == "overlay_ctm":
+                if (
+                    len(targets) != 1
+                    or not targets <= BRICKS.keys()
+                    or rule.get("connect") != "block"
+                    or "connectBlocks" in rule
+                ):
+                    raise ValueError(name)
+                if rule["matchTiles"] != rule["matchBlocks"]:
+                    raise ValueError(name)
+                walls.update(targets)
+            elif method == "repeat":
+                if not targets <= TERRAIN:
+                    raise ValueError(name)
+                regional.update(targets)
+            else:
+                raise ValueError((name, method))
+        if walls != BRICKS.keys() or reached | regional != TERRAIN:
+            raise ValueError("Incomplete transition inventory")
+        if any((b, a) in edges for a, b in edges):
+            raise ValueError("Two competing donors")
+        rules = json.loads(pack.read("pack.mcmeta")).get("filter", {}).get("block", [])
+        for entry in rules:
+            re.compile(entry["path"])
+    return dict(
+        terrain=len(reached | regional),
+        linked_pairs=len(edges),
+        fields=len(regional),
+        mortar=sorted(walls),
+    )
+
+
 def bedding(name, boundary):
     """Carry actual bed joints across a join. Never smear pigment onto a brick face."""
     y, x = np.indices((16, 16))
@@ -87,6 +147,12 @@ def bedding(name, boundary):
 
 
 def brickwork(d, name):
+    from carving import direct_item, direct_state
+
+    # Mud bricks normally pick a mirrored variant. Its different UV origin
+    # would break both the joint bed and the recessed geometry in courses.py.
+    direct_state(d, name)
+    direct_item(d, name)
     path = ROOT + "22_mortar/" + name + "/"
     # Several CTM indices share a bed layout. Reference a single file rather
     # than packing an unused complete atlas for each masonry family.
