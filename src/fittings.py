@@ -139,6 +139,42 @@ def panels(d):
                     door(d, key, kind, side, flip=(hand == "right") != opened)
         for side in ("bottom", "top", "open"):
             door(d, kind + "_trapdoor_" + side, kind, side, trap=True)
+        pivots(d, kind, kind)
+        if "copper" in kind:
+            pivots(d, "waxed_" + kind, kind)
+
+
+def pivots(d, name, kind):
+    """Own the entire binding so lower packs cannot redirect the hardware.
+
+    Even a symmetric hatch has directional hinges. Keep the upper hinge at
+    the ceiling, and spin a closed hatch around the same axis as an open one.
+    """
+    doors, hatches = {}, {}
+    for i, direction in enumerate(("north", "east", "south", "west")):
+        for opened in (False, True):
+            value = str(opened).lower()
+            for high in (False, True):
+                half = "upper" if high else "lower"
+                panel = "top" if high else "bottom"
+                for hand, arc in (("left", 1), ("right", -1)):
+                    flags = f"facing={direction},half={half},hinge={hand},open={value}"
+                    source = f"block/{kind}_door_{panel}_{hand}" + (
+                        "_open" if opened else ""
+                    )
+                    doors[flags] = {
+                        "model": source,
+                        "y": 90 * ((i - 1 + arc * opened) % 4),
+                    }
+                flags = f"facing={direction},half={panel},open={value}"
+                invert = opened and high
+                hatches[flags] = {
+                    "model": f"block/{kind}_trapdoor_" + ("open" if opened else panel),
+                    "x": 180 * invert,
+                    "y": 90 * ((i + 2 * invert) % 4),
+                }
+    state(d, name + "_door", doors)
+    state(d, name + "_trapdoor", hatches)
 
 
 def reveals(fields, clear):

@@ -141,7 +141,38 @@ class FieldTests(unittest.TestCase):
         d = {}
         with patch("fittings.local.img", return_value=fake):
             panels(d)
-        self.assertEqual(len(d), len(FRAMES) * 11)
+        self.assertEqual(sum("/models/" in k for k in d), len(FRAMES) * 11)
+        for texture in FRAMES:
+            for kind in (
+                [texture, "waxed_" + texture] if "copper" in texture else [texture]
+            ):
+                doors = json.loads(d[a + "blockstates/" + kind + "_door.json"])[
+                    "variants"
+                ]
+                traps = json.loads(d[a + "blockstates/" + kind + "_trapdoor.json"])[
+                    "variants"
+                ]
+                self.assertEqual((len(doors), len(traps)), (32, 16))
+                self.assertTrue(
+                    all(
+                        entry(v["model"]) in d
+                        for v in [*doors.values(), *traps.values()]
+                    )
+                )
+                for yaw, facing in enumerate(("north", "east", "south", "west")):
+                    for hand, turn in (("left", 90), ("right", 270)):
+                        prefix = f"facing={facing},half=lower,hinge={hand},open="
+                        self.assertEqual(
+                            (doors[prefix + "true"]["y"] - doors[prefix + "false"]["y"])
+                            % 360,
+                            turn,
+                        )
+                    for half in ("top", "bottom"):
+                        prefix = f"facing={facing},half={half},open="
+                        self.assertEqual(traps[prefix + "false"]["y"], 90 * yaw)
+                        opened = traps[prefix + "true"]
+                        self.assertEqual(opened["x"], 180 if half == "top" else 0)
+                        self.assertEqual((opened["y"] - opened["x"]) % 360, 90 * yaw)
         for species in FRAMES:
             for hand in ("left", "right"):
                 starts = []
