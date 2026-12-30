@@ -21,6 +21,7 @@ from carving import sample
 from cooperage import barrel
 from local import a, base
 from metalwork import metalwork, METALS
+from outcrops import ORES, STORAGE, minerals
 from models import DIRS, entry
 from partcheck import validate_shell, quads
 from pbr import maps
@@ -77,6 +78,7 @@ class Parts(unittest.TestCase):
         with patch("blocks.resolve", fixture):
             stock(d)
             metalwork(d, ledger)
+            minerals(d, ledger)
             barrel(d, ledger)
             bench(d, ledger)
             stations(d, ledger)
@@ -221,6 +223,23 @@ class Parts(unittest.TestCase):
         self.assertEqual(self.l["stonecutter"]["components"]["saw teeth"], 2)
         self.assertNotIn("interior core", self.l["stonecutter"]["components"])
 
+    def test_veins_are_hand_placed_and_bound_to_the_host(self):
+        self.assertEqual(len(ORES), 18)
+        self.assertEqual(len(STORAGE), 6)
+        for key in ORES:
+            parts = self.l[key]["components"]
+            self.assertEqual(parts["host rock"], 6)
+            self.assertEqual(
+                "crystal table" in parts, ORES[key] in {"emerald", "diamond"}
+            )
+            for piece in self.model(key)["elements"]:
+                self.assertGreaterEqual(min(piece["from"]), -1)
+                self.assertLessEqual(max(piece["to"]), 17)
+            if key.startswith("deepslate_"):
+                twin = self.model(key.removeprefix("deepslate_"))
+                self.assertEqual(self.model(key)["elements"], twin["elements"])
+                self.assertNotEqual(self.model(key)["textures"], twin["textures"])
+
     def test_detect_duplicate_front(self):
         m = self.model("gold_block")
         m["elements"].append(m["elements"][0])
@@ -229,6 +248,27 @@ class Parts(unittest.TestCase):
 
 
 class Surfaces(unittest.TestCase):
+    def test_unrefined_metals_and_rock_are_separate(self):
+        im = Image.new("RGB", (16, 16), (95, 95, 95))
+        im.putpixel((3, 2), (203, 113, 65))
+        im.putpixel((4, 2), (53, 121, 104))
+        for key in ("raw_copper_block", "copper_ore", "deepslate_copper_ore"):
+            n, s = read(key, im)
+            self.assertEqual(int(s[2, 3, 1]), 234)
+            self.assertEqual(int(s[2, 4, 1]), 11)
+            if key != "raw_copper_block":
+                self.assertEqual(int(s[2, 1, 1]), 10)
+            self.assertTrue((s[:, :, 3] == 255).all())
+
+    def test_dark_coal_retains_cleavage_without_glowing(self):
+        im = Image.new("RGB", (16, 16), (98, 98, 98))
+        im.putpixel((4, 2), (27, 24, 24))
+        for key in ("coal_ore", "deepslate_coal_ore"):
+            _, s = read(key, im)
+            self.assertGreater(int(s[2, 4, 0]), int(s[3, 4, 0]))
+            self.assertEqual(int(s[2, 4, 1]), 14)
+            self.assertTrue((s[:, :, 3] == 255).all())
+
     def test_iron_does_not_emit_when_the_grate_is_hot(self):
         im = Image.new("RGBA", (16, 16), (241, 136, 62, 255))
         _, s = read("blast_furnace_front_on", im)

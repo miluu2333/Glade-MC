@@ -15,7 +15,7 @@ from PIL import Image
 from connections import BORDERS
 from contacts import FIELDS, ROOT, fringe, full_faces, link, repeat_block
 from courses import LAYOUTS
-from pbr import png
+from pbr import png, jsbytes
 from shore import contact_pixels
 
 TURF = ("snow_block", "grass_block", "moss_block", "podzol", "mycelium")
@@ -184,7 +184,33 @@ def brickwork(d, name):
     )
 
 
+def turf_bed(d):
+    """A soil bed just below the sod, inset one eighth of a texel.
+
+    The grass colour and the biome overlay remain on the outer face.
+    This single upward-facing return only catches a grazing sample at the
+    border of two separate meshes. No side wall crosses into the neighbour.
+    """
+    from models import entry
+
+    path = entry("block/grass_block")
+    if path not in d:
+        return
+    turf = json.loads(d[path])
+    turf["elements"].append(
+        {
+            "from": [0, 15.875, 0],
+            "to": [16, 15.875, 16],
+            "faces": {
+                "up": {"texture": "#soil", "uv": [0, 0, 16, 16], "cullface": "up"}
+            },
+        }
+    )
+    d[path] = jsbytes(turf)
+
+
 def natural_contacts(d, shapes=None):
+    turf_bed(d)
     shapes = full_faces() if shapes is None else shapes
     notes = defaultdict(set)
     missing = (TERRAIN | set(BRICKS)) - shapes.keys()

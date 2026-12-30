@@ -12,6 +12,7 @@ from terrain import natural_contacts
 from trades import stations
 from bookcase import shelves
 from fireboxes import OVENS, ovens, cutter
+from outcrops import ORES, STORAGE, minerals
 
 FIRES = tuple(k + "_" for k in OVENS) + ("stonecutter_",)
 
@@ -30,6 +31,7 @@ TIMBER = (
 def carve(d, ledger):
     stock(d)
     metalwork(d, ledger)
+    minerals(d, ledger)
     barrel(d, ledger)
     bench(d, ledger)
     stations(d, ledger)
@@ -55,7 +57,7 @@ def layout_source(path):
     if not path.startswith(base) or path + ".mcmeta" in paths:
         return
     key = path[len(base) : -4]
-    if key in METALS or key.startswith(TIMBER + FIRES):
+    if key in METALS or key in STORAGE or key.startswith(TIMBER + FIRES):
         colour = (
             (79, 151, 126)
             if key.startswith(("weathered_", "oxidized_"))
@@ -70,6 +72,10 @@ def material_label(path, default):
     key = path[len(base) : -4]
     if key.startswith(STOCK_PATH):
         return STOCK[key[len(STOCK_PATH) :]][1]
+    if key in ORES:
+        return "host + " + ORES[key].removeprefix("nether_")
+    if key in STORAGE:
+        return key.removesuffix("_block").replace("_", " ")
     if key.startswith("smoker_"):
         return "cedar + iron + fireclay"
     if key.startswith("blast_furnace_"):
@@ -108,7 +114,12 @@ def component_response(s, arr, m, v, height, power, R, G, B, A):
     if not s.startswith(base):
         return height, power
     key = s[len(base) : -4]
-    if not (key.startswith((STOCK_PATH,) + TIMBER + FIRES) or key in METALS):
+    if not (
+        key.startswith((STOCK_PATH,) + TIMBER + FIRES)
+        or key in METALS
+        or key in ORES
+        or key in STORAGE
+    ):
         return height, power
     pixel = np.clip(v, -1, 1)
     A.fill(255)
@@ -118,6 +129,44 @@ def component_response(s, arr, m, v, height, power, R, G, B, A):
         for out, value in ((R, gloss + pixel * 3), (G, f0), (B, por)):
             out[:] = np.where(mask, value, out)
 
+    if key in ORES:
+        # Broken coal is dark and glossy even though its host is rough grey.
+        # Test pigment rather than smoothness to keep very dull ore distinct.
+        r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
+        kind = ORES[key]
+        chroma = np.ptp(arr[..., :3], axis=-1)
+        if kind == "coal":
+            ore = (r + g + b) / 3 < (46 if key.startswith("deepslate") else 84)
+        elif kind == "nether_gold":
+            ore = (g > 78) & (r > 125)
+        elif kind == "nether_quartz":
+            ore = (g > 83) & (r > 105)
+        else:
+            ore = chroma > 22
+        paint("stone")
+        paint(
+            "polished" if kind == "nether_quartz" else kind.removeprefix("nether_"), ore
+        )
+        if kind == "copper":
+            paint("patina", ore & (g > r * 1.04))
+        if kind == "coal":
+            R[:] = np.where(ore, 82 + pixel * 4, R)
+        return np.where(ore, 246 + pixel * 1.4, 240 + pixel * 3), 0.26
+    if key in STORAGE:
+        raw = key.startswith("raw_")
+        mat = key.removeprefix("raw_").removesuffix("_block")
+        paint(mat)
+        if raw:
+            # Fresh fracture planes are conductive. Adhering earth, copper
+            # salts and crushed fines in the recesses are not.
+            r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
+            R[:] -= 36
+            paint(
+                "earth", (r + g + b) / 3 < {"iron": 107, "copper": 91, "gold": 121}[mat]
+            )
+            if mat == "copper":
+                paint("patina", g > r * 1.04)
+        return 244 + pixel * (2.2 if raw or mat == "coal" else 0.95), 0.21
     if key in METALS:
         if "copper" in key:
             r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
