@@ -179,12 +179,13 @@ def stations(d):
     b.finish(d)
 
 
-def custom(d, name, texture, boxes):
+def custom(d, name, texture, boxes, *, gui=None):
     d[entry("block/" + name)] = jsbytes(
         {
             "parent": "block/block",
             "textures": {"particle": "#skin", "skin": "block/" + texture},
             "elements": boxes,
+            **({"display": {"gui": gui}} if gui is not None else {}),
         }
     )
 

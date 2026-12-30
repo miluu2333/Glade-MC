@@ -1,12 +1,25 @@
 # Glade · 林间微光
 
-Glade is a pixel-art resource pack and an offline Python generator for Minecraft Java Edition 1.21.1. It adds recessed furnaces, tools on crafting tables, layered bookshelves, carved item edges, woven bedspreads and redstone numbers you can read from either side.
+Glade is an offline resource pack builder for Minecraft Java Edition 1.21.1. The 2.1 development build keeps the base colour textures and adds material maps and select block geometry. Other packs can supply their own textures. See the [tested stack](STACK.md) for links, licences and installation order.
+
+## 2.1 local build
+
+Supply the original game JAR and download the pinned packs from their authors. Keep the outputs local. In the in-game list, use Glade, adapted Vervada 1.0.1, 3D Default 1.16.0, Classic 3D alpha 9, adapted MB-3D 1.6.0, then Default. Equipped 3D Armor is optional and needs compatible EMF and ETF. The tested stack resolved 603 originally flat icons to models with non-zero depth. The 1,332-item inventory also includes 308 changed 3D models, 358 models with vanilla inheritance only and 63 special renderers.
+
+```sh
+python -m pip install -r requirements.txt
+python build.py --client inputs/1.21.1.jar
+python compat_mb3d.py "inputs/MB-3D Items Pack 1.6.0.zip"
+python compat_plants.py inputs/Vervada-s-enhanced-plants.zip --client inputs/1.21.1.jar
+```
+
+## 2.0 release archive
 
 ![Crafting table, furnace and bookshelf in the development build](workbench.png)
 
 [Download the latest release](https://github.com/miluu2333/Glade-MC/releases/latest) · [中文](../README.md) · [Item coverage](coverage.json)
 
-## Install
+### Install
 
 Choose **one** resource pack. Keep the ZIP intact. Open **Options → Resource Packs → Open Pack Folder**, place the ZIP inside and enable it in the game.
 
@@ -15,7 +28,7 @@ Choose **one** resource pack. Keep the ZIP intact. Open **Options → Resource P
 
 The screenshots show a development build with Stay True, Complementary Unbound and locally generated material maps. Icons, geometry and redstone labels also work without shaders. For reflections and surface detail, select LabPBR in a compatible shader. [Example settings](../examples/Glade-Unbound.txt) target Complementary Unbound r5.8.1.
 
-## Build
+### Build from the v2.0.0 tag
 
 Python 3.12 is recommended. Supply your own unmodified 1.21.1 client JAR. The generator reads the files locally and writes into `dist/`. The tests work without the game.
 

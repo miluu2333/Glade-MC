@@ -18,7 +18,7 @@ def main():
     parser.add_argument(
         "--full-pbr",
         action="store_true",
-        help="Also calculate maps from local game and pack textures. For private use.",
+        help="Build Studio with local material maps. Vanilla and Fusion already include them.",
     )
     parser.add_argument(
         "--dual-signals",
@@ -33,12 +33,14 @@ def main():
     parser.add_argument(
         "--style",
         choices=("vanilla", "fusion", "addons", "studio"),
-        help="Local vanilla or fusion profile, separate addons, or the illustrated studio pack",
+        help="Vanilla (default), Fusion with autumn colours, separate addons, or illustrated Studio",
     )
     parser.add_argument("--out", type=Path, help="Output directory (default: dist)")
     args = parser.parse_args()
     if not args.style:
-        args.style = "studio" if args.stay_true or args.full_pbr or args.dual_signals else "fusion"
+        args.style = "studio" if args.stay_true or args.full_pbr or args.dual_signals else "vanilla"
+    if args.full_pbr and args.style != "studio":
+        parser.error("--full-pbr is only used by --style studio. Vanilla and Fusion include local maps.")
     if args.style != "studio" and (args.stay_true or args.prepare_base):
         parser.error("Stay True is a separate option for --style studio")
     if args.dual_signals and args.style not in ("studio", "addons"):

@@ -4,7 +4,7 @@ from functools import lru_cache
 
 from atelier import custom
 from local import base, img
-from models import box
+from models import box, pose
 
 
 @lru_cache(maxsize=None)
@@ -180,7 +180,12 @@ def crystals(d):
             else:
                 prism(h - r, h - 0.38 * r, r * 0.76, [7, 4, 9, 6])
                 prism(h - 0.38 * r, h, r * 0.39, [7, 3, 9, 5])
-        custom(d, n, "amethyst_cluster", parts)
+        # MB-3D links the item to this block. Centre even the smallest bud in
+        # the slot while keeping the four stages distinct on the cave wall.
+        zoom = round(0.56 + 0.30 / scale, 3)
+        shift = round((8 - 7 * scale) * 0.866 * zoom, 3)
+        gui = pose((30, 225, 0), (0, shift, 0), zoom)
+        custom(d, n, "amethyst_cluster", parts, gui=gui)
 
 
 def garden(d):
